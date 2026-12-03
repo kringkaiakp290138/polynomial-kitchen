@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ครัวพหุนาม — หลังบ้านครู</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="auth" class="screen hidden">
+  <div class="hero">👩‍🏫</div>
+  <h1 class="title">หลังบ้านครู</h1>
+  <div class="card join-card" style="margin-top:12px">
+    <label>อีเมล</label><input id="em" type="email" autocomplete="username">
+    <label>รหัสผ่าน (อย่างน้อย 6 ตัว)</label><input id="pw" type="password" autocomplete="current-password">
+    <button id="btnLogin" class="btn primary big" style="width:100%;margin-top:14px">เข้าสู่ระบบ</button>
+    <button id="btnReg" class="btn ghost" style="width:100%;margin-top:8px">สมัครบัญชีครูใหม่</button>
+  </div>
+  <p id="cfgWarn" class="hidden card" style="margin-top:14px;max-width:440px;color:#c92a2a">ยังไม่ได้ตั้งค่า Firebase ในไฟล์ firebase-config.js ดูวิธีในคู่มือ README.md</p>
+</section>
+
+<div id="app" class="hidden">
+  <div class="tbar"><b class="mitr grow">🍱 ครัวพหุนาม · หลังบ้านครู</b><span id="who" class="muted"></span><button id="btnOut" class="btn small ghost">ออกจากระบบ</button></div>
+  <div class="wrap">
+    <div class="tabs">
+      <button data-tab="rooms" class="on">🎮 สร้างห้องเกม</button>
+      <button data-tab="classes">👩‍🎓 รายชื่อนักเรียน</button>
+      <button data-tab="bank">📋 คลังออเดอร์</button>
+      <button data-tab="reports">📊 รายงานผล</button>
+    </div>
+
+    <!-- สร้างห้อง -->
+    <section id="tab-rooms">
+      <div class="grid2">
+        <div class="card">
+          <h2>สร้างห้องใหม่</h2>
+          <label>ห้องเรียน (รายชื่อนักเรียน)</label><select id="rClass"></select>
+          <label>ด่าน</label>
+          <select id="rLevel">
+            <option value="1">ด่าน 1 ดึงตัวร่วม เช่น 2x² + 6x</option>
+            <option value="2">ด่าน 2 x² + bx + c</option>
+            <option value="3">ด่าน 3 ax² + bx + c (a ≠ 1)</option>
+            <option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option>
+            <option value="5">ด่าน 5 ผสมทุกแบบ</option>
+          </select>
+          <div class="inline3">
+            <div><label>เวลา (นาที)</label><select id="rMin"><option>3</option><option selected>5</option><option>7</option><option>10</option><option>15</option></select></div>
+            <div><label>คนต่อทีม</label><select id="rSize"><option value="3">3 คน</option><option value="4">4 คน</option></select></div>
+            <div><label>เป้าหมายห้อง (จาน)</label><input id="rGoal" type="number" min="1" placeholder="อัตโนมัติ"></div>
+          </div>
+          <label>ใช้ออเดอร์จากคลังของครู</label>
+          <select id="rBank"><option value="off">ไม่ใช้ (ระบบสุ่มให้ทั้งหมด)</option><option value="mix">ผสม (ครึ่งหนึ่งจากคลัง)</option><option value="only">ใช้คลังของครูอย่างเดียว</option></select>
+          <button id="btnCreate" class="btn primary big" style="width:100%;margin-top:16px">สร้างห้องและเปิดจอหน้าห้อง</button>
+          <p class="muted" style="font-size:.9rem">จอหน้าห้องเป็นตัวควบคุมเกมและบอท ต้องเปิดค้างไว้ตลอดเกม</p>
+        </div>
+        <div class="card">
+          <h2>ห้องล่าสุด</h2>
+          <div id="roomList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- รายชื่อ -->
+    <section id="tab-classes" class="hidden">
+      <div class="grid2">
+        <div class="card">
+          <h2>ห้องเรียน</h2>
+          <div class="row"><input id="cName" class="grow" placeholder="เช่น ม.2/1" style="width:auto"><button id="btnAddClass" class="btn primary">เพิ่มห้อง</button></div>
+          <div id="classList" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <h2 id="cTitle">เลือกห้องเรียนทางซ้าย</h2>
+          <div id="cBody" class="hidden">
+            <label>วางรายชื่อ บรรทัดละ 1 คน (ใส่เลขที่นำหน้าได้ เช่น 1 ด.ช.สมชาย ใจดี)</label>
+            <textarea id="cPaste" rows="6"></textarea>
+            <button id="btnAddStu" class="btn primary" style="margin-top:8px">เพิ่มรายชื่อ</button>
+            <div id="stuList" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- คลังออเดอร์ -->
+    <section id="tab-bank" class="hidden">
+      <div class="grid2">
+        <div class="card">
+          <h2>เพิ่มออเดอร์ของครู</h2>
+          <label>รูปแบบ</label>
+          <select id="bType"><option value="bin">ตัวประกอบสองวงเล็บ (ax + b)(cx + d)</option><option value="gcf">ดึงตัวร่วม g(…)</option></select>
+          <div id="bBin">
+            <label>(a₁x + b₁)(a₂x + b₂) ใส่จำนวนเต็ม</label>
+            <div class="inline4"><input id="a1" type="number" placeholder="a₁" value="1"><input id="b1" type="number" placeholder="b₁"><input id="a2" type="number" placeholder="a₂" value="1"><input id="b2" type="number" placeholder="b₂"></div>
+          </div>
+          <div id="bGcf" class="hidden">
+            <label>ตัวร่วม × (พจน์ที่ 1 + พจน์ที่ 2) เช่น 2x × (x + 3)</label>
+            <div class="inline3"><input id="gG" placeholder="ตัวร่วม เช่น 2x"><input id="gC0" placeholder="พจน์ 1 เช่น x"><input id="gC1" placeholder="พจน์ 2 เช่น 3"></div>
+          </div>
+          <div id="bPrev" class="preview"></div>
+          <button id="btnAddBank" class="btn primary">บันทึกลงคลัง</button>
+        </div>
+        <div class="card"><h2>ออเดอร์ในคลัง</h2><div id="bankList"></div></div>
+      </div>
+    </section>
+
+    <!-- รายงาน -->
+    <section id="tab-reports" class="hidden">
+      <div class="card" style="margin-bottom:14px"><h2>ผลรวมตามด่าน (ทุกรอบ)</h2><div id="repLevels"></div></div>
+      <div id="repList"></div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+import { fb, configured } from './fb.js';
+import * as E from './engine.js';
+import { $, $$, esc, toast } from './common.js';
+
+const T = { uid: null, classes: {}, cur: null, bank: {}, rooms: {}, results: {} };
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const me = (p) => `teachers/${T.uid}/${p}`;
+const ERR = { empty: 'ถาดยังไม่ครบ', header: 'ป้ายขอบถาดไม่ครบ', sum: 'เลือกวัตถุดิบผิด (ผลรวมไม่ตรงออเดอร์)', cell: 'ตัวประกอบไม่ตรงกับช่องในถาด', gcf: 'ยังดึงตัวร่วม/แยกตัวประกอบไม่หมด' };
+
+if (!configured) { $('#auth').classList.remove('hidden'); $('#cfgWarn').classList.remove('hidden'); }
+else fb.onUser((u) => {
+  if (!u || u.isAnonymous) { $('#auth').classList.remove('hidden'); $('#app').classList.add('hidden'); return; }
+  T.uid = u.uid; $('#who').textContent = u.email;
+  $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
+  fb.on(me('classes'), (v) => { T.classes = v || {}; drawClasses(); });
+  fb.on(me('bank'), (v) => { T.bank = v || {}; drawBank(); });
+  fb.on(me('rooms'), (v) => { T.rooms = v || {}; drawRooms(); });
+  fb.on(`results/${u.uid}`, (v) => { T.results = v || {}; drawReports(); });
+});
+$('#btnLogin').onclick = async () => { try { await fb.login($('#em').value.trim(), $('#pw').value); } catch (e) { toast('เข้าสู่ระบบไม่สำเร็จ: ' + e.message, 'bad'); } };
+$('#btnReg').onclick = async () => { try { await fb.register($('#em').value.trim(), $('#pw').value); toast('สมัครสำเร็จ', 'ok'); } catch (e) { toast('สมัครไม่สำเร็จ: ' + e.message, 'bad'); } };
+$('#btnOut').onclick = () => fb.logout();
+$$('.tabs button').forEach((b) => b.onclick = () => {
+  $$('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  ['rooms', 'classes', 'bank', 'reports'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+});
+
+// ---------- ห้องเรียนและรายชื่อ ----------
+function drawClasses() {
+  const entries = Object.entries(T.classes);
+  $('#classList').innerHTML = entries.map(([id, c]) => `<div class="list-item"><button class="btn small ${T.cur === id ? 'primary' : ''}" data-c="${id}">${esc(c.name)}</button><span class="muted grow">${Object.keys(c.students || {}).length} คน</span><button class="btn small danger" data-del="${id}">ลบ</button></div>`).join('') || '<p class="muted">ยังไม่มีห้องเรียน</p>';
+  $$('#classList [data-c]').forEach((b) => b.onclick = () => { T.cur = b.dataset.c; drawClasses(); });
+  $$('#classList [data-del]').forEach((b) => b.onclick = () => { if (confirm('ลบห้องเรียนนี้และรายชื่อทั้งหมด?')) { fb.remove(me('classes/' + b.dataset.del)); if (T.cur === b.dataset.del) T.cur = null; } });
+  $('#rClass').innerHTML = entries.map(([id, c]) => `<option value="${id}">${esc(c.name)} (${Object.keys(c.students || {}).length} คน)</option>`).join('') || '<option value="">— เพิ่มรายชื่อนักเรียนก่อน —</option>';
+  const c = T.classes[T.cur];
+  $('#cBody').classList.toggle('hidden', !c);
+  $('#cTitle').textContent = c ? `รายชื่อ ${c.name}` : 'เลือกห้องเรียนทางซ้าย';
+  if (c) {
+    const st = Object.entries(c.students || {}).sort((a, b) => (a[1].no || 999) - (b[1].no || 999));
+    $('#stuList').innerHTML = st.map(([sid, s]) => `<div class="list-item"><span class="grow">${s.no ? s.no + '. ' : ''}${esc(s.name)}</span><button class="btn small danger" data-s="${sid}">ลบ</button></div>`).join('') || '<p class="muted">ยังไม่มีรายชื่อ</p>';
+    $$('#stuList [data-s]').forEach((b) => b.onclick = () => fb.remove(me(`classes/${T.cur}/students/${b.dataset.s}`)));
+  }
+}
+$('#btnAddClass').onclick = () => {
+  const name = $('#cName').value.trim(); if (!name) return toast('ใส่ชื่อห้องเรียนก่อน', 'bad');
+  const id = 'c' + rid(); fb.set(me('classes/' + id), { name }); T.cur = id; $('#cName').value = '';
+};
+$('#btnAddStu').onclick = () => {
+  const lines = $('#cPaste').value.split(/\n/).map((s) => s.trim()).filter(Boolean);
+  if (!lines.length) return;
+  const ups = {};
+  lines.forEach((ln) => { const m = ln.match(/^(\d+)[.\s)]+(.+)$/); ups['s' + rid() + Math.random().toString(36).slice(2, 4)] = m ? { no: +m[1], name: m[2].trim() } : { name: ln }; });
+  fb.update(me(`classes/${T.cur}/students`), ups); $('#cPaste').value = ''; toast(`เพิ่ม ${lines.length} คนแล้ว`, 'ok');
+};
+
+// ---------- สร้างห้องเกม ----------
+$('#btnCreate').onclick = async () => {
+  const cls = T.classes[$('#rClass').value];
+  if (!cls || !Object.keys(cls.students || {}).length) return toast('เลือกห้องเรียนที่มีรายชื่อนักเรียนก่อน', 'bad');
+  const win = window.open('', '_blank');
+  let code;
+  for (let i = 0; i < 20; i++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!(await fb.get(`rooms/${c}/meta`))) { code = c; break; } }
+  if (!code) { win?.close(); return toast('สร้างรหัสห้องไม่สำเร็จ ลองใหม่', 'bad'); }
+  const meta = { owner: T.uid, createdAt: fb.now(), level: +$('#rLevel').value, minutes: +$('#rMin').value, teamSize: +$('#rSize').value, goalSet: +$('#rGoal').value || 0, bankMode: $('#rBank').value, className: cls.name, status: 'lobby' };
+  await fb.set(`rooms/${code}/meta`, meta);
+  await fb.set(`rooms/${code}/roster`, cls.students);
+  await fb.set(me('rooms/' + code), { createdAt: meta.createdAt, level: meta.level, className: cls.name });
+  const url = `display.html?room=${code}`;
+  if (win) win.location.href = url; else location.href = url;
+};
+function drawRooms() {
+  const list = Object.entries(T.rooms).sort((a, b) => b[1].createdAt - a[1].createdAt).slice(0, 12);
+  $('#roomList').innerHTML = list.map(([code, r]) => `<div class="list-item"><b class="mitr">${code}</b><span class="grow">${esc(r.className)} · ${E.LEVELS[r.level]?.short || ''}<br><span class="muted" style="font-size:.85rem">${new Date(r.createdAt).toLocaleString('th-TH')}</span></span><a class="btn small blue" href="display.html?room=${code}" target="_blank">เปิดจอ</a></div>`).join('') || '<p class="muted">ยังไม่มีห้อง</p>';
+}
+
+// ---------- คลังออเดอร์ ----------
+$('#bType').onchange = () => { $('#bBin').classList.toggle('hidden', $('#bType').value !== 'bin'); $('#bGcf').classList.toggle('hidden', $('#bType').value !== 'gcf'); preview(); };
+['a1', 'b1', 'a2', 'b2', 'gG', 'gC0', 'gC1'].forEach((id) => $('#' + id).addEventListener('input', preview));
+function readBank() {
+  if ($('#bType').value === 'bin') {
+    const [a1, b1, a2, b2] = ['a1', 'b1', 'a2', 'b2'].map((i) => Number($('#' + i).value));
+    if (![a1, b1, a2, b2].every((v) => Number.isInteger(v) && v !== 0)) return { err: 'ใส่จำนวนเต็มที่ไม่ใช่ 0 ให้ครบ 4 ช่อง' };
+    if (Math.abs(a1) > 5 || Math.abs(a2) > 5 || Math.abs(b1) > 12 || Math.abs(b2) > 12) return { err: 'ตัวเลขใหญ่เกินไป (a ไม่เกิน 5, b ไม่เกิน 12)' };
+    if (E.gcd(a1, b1) > 1 || E.gcd(a2, b2) > 1) return { err: 'ในวงเล็บยังมีตัวร่วม ให้ดึงตัวร่วมออกก่อน หรือใช้แบบดึงตัวร่วม' };
+    if (a1 * b2 + a2 * b1 === 0 && !(a1 === a2 && b1 === -b2)) return { err: 'พจน์ x หายไป แต่ไม่ใช่ผลต่างกำลังสอง' };
+    const item = { type: 'bin', a1, b1, a2, b2 };
+    const o = E.orderFromBank(item);
+    return { item: { ...item, level: o.level, poly: E.fmtPoly(o.target), ans: E.fmtFactor([{ k: a1, p: 1 }, { k: b1, p: 0 }]) + E.fmtFactor([{ k: a2, p: 1 }, { k: b2, p: 0 }]) } };
+  }
+  const g = E.parseTerm($('#gG').value), c0 = E.parseTerm($('#gC0').value), c1 = E.parseTerm($('#gC1').value);
+  if (!g || !c0 || !c1) return { err: 'เขียนพจน์ให้ถูกรูปแบบ เช่น 2x, -3, x' };
+  if (E.gcd(c0.k, c1.k) > 1 || (c0.p && c1.p)) return { err: 'พจน์ในวงเล็บยังมีตัวร่วม' };
+  if (g.p === 0 && Math.abs(g.k) === 1) return { err: 'ตัวร่วมต้องไม่ใช่ 1' };
+  if (c0.p === c1.p) return { err: 'พจน์ในวงเล็บต้องรวมกันไม่ได้ (เช่น x กับตัวเลข)' };
+  const item = { type: 'gcf', g: $('#gG').value.trim(), c0: $('#gC0').value.trim(), c1: $('#gC1').value.trim() };
+  const o = E.orderFromBank(item);
+  return { item: { ...item, level: 1, poly: E.fmtPoly(o.target), ans: E.fmtTerm(g) + E.fmtFactor([c0, c1]) } };
+}
+function preview() { const r = readBank(); $('#bPrev').innerHTML = r.err ? `<span style="color:#e03131;font-size:1rem">${r.err}</span>` : `${r.item.poly} = ${r.item.ans}`; }
+$('#btnAddBank').onclick = () => { const r = readBank(); if (r.err) return toast(r.err, 'bad'); fb.set(me('bank/b' + rid()), r.item); toast('บันทึกแล้ว', 'ok'); };
+function drawBank() {
+  const list = Object.entries(T.bank).sort((a, b) => a[1].level - b[1].level);
+  $('#bankList').innerHTML = list.map(([id, b]) => `<div class="list-item"><span class="pill">ด่าน ${b.level}</span><span class="grow mitr">${esc(b.poly)} = ${esc(b.ans)}</span><button class="btn small danger" data-b="${id}">ลบ</button></div>`).join('') || '<p class="muted">ยังไม่มีออเดอร์ในคลัง ระบบจะสุ่มโจทย์ให้อัตโนมัติ</p>';
+  $$('#bankList [data-b]').forEach((b) => b.onclick = () => fb.remove(me('bank/' + b.dataset.b)));
+}
+
+// ---------- รายงาน ----------
+function drawReports() {
+  const list = Object.entries(T.results).sort((a, b) => b[1].at - a[1].at);
+  const agg = {};
+  list.forEach(([, r]) => Object.entries(r.stats || {}).forEach(([lv, s]) => {
+    agg[lv] = agg[lv] || { ok: 0, wrong: 0, errs: {} };
+    agg[lv].ok += s.ok || 0; agg[lv].wrong += s.wrong || 0;
+    Object.entries(s).forEach(([k, v]) => { if (k.startsWith('err_')) agg[lv].errs[k.slice(4)] = (agg[lv].errs[k.slice(4)] || 0) + v; });
+  }));
+  const lvRows = Object.entries(agg).sort((a, b) => a[0] - b[0]).map(([lv, a]) => {
+    const n = a.ok + a.wrong; const top = Object.entries(a.errs).sort((x, y) => y[1] - x[1])[0];
+    return `<tr><td>${esc(E.LEVELS[lv]?.name || lv)}</td><td>${a.ok}</td><td>${a.wrong}</td><td>${n ? Math.round((a.ok / n) * 100) : 0}%</td><td>${top ? esc(ERR[top[0]] || top[0]) + ` (${top[1]} ครั้ง)` : '-'}</td></tr>`;
+  }).join('');
+  $('#repLevels').innerHTML = lvRows ? `<table><tr><th>ด่าน</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>ถูก (%)</th><th>ผิดบ่อยที่สุด</th></tr>${lvRows}</table>` : '<p class="muted">ยังไม่มีผลการเล่น</p>';
+  $('#repList').innerHTML = list.map(([, r]) => {
+    const teams = Object.values(r.teams || {}).sort((a, b) => b.score - a.score);
+    const stu = Object.values(r.students || {}).sort((a, b) => a.team.localeCompare(b.team, 'th') || a.name.localeCompare(b.name, 'th'));
+    return `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.className)} · ${esc(E.LEVELS[r.level]?.short || '')} · เสิร์ฟ ${r.total}/${r.classGoal} จาน ${r.goalReached ? '🎊' : ''}</summary>
+      <div style="margin:10px 0"><span class="stat">ห้อง <b>${r.code}</b></span><span class="stat">เวลา <b>${r.minutes}</b> นาที</span><span class="stat">ทีมชนะ <b>${esc(r.awards?.topTeam || '-')}</b></span><span class="stat">นักน้ำใจ <b>${esc(r.awards?.kind || '-')}</b></span></div>
+      <table><tr><th>ทีม</th><th>สมาชิก</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>คะแนน</th></tr>
+      ${teams.map((t) => `<tr><td>${esc(t.emoji)} ${esc(t.name)}</td><td>${(t.members || []).map(esc).join(', ')}</td><td>${t.served}</td><td>${t.wrong}</td><td>${t.score}</td></tr>`).join('')}</table>
+      <table style="margin-top:12px"><tr><th>นักเรียน</th><th>ทีม</th><th>จานของทีม</th><th>⭐ น้ำใจ</th><th>✅ ตรวจเป๊ะ</th><th>💬 ได้รับคำชื่นชม</th></tr>
+      ${stu.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.team)}</td><td>${s.served}</td><td>${s.kind}</td><td>${s.check}</td><td>${s.praise}</td></tr>`).join('')}</table>
+    </details>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ครัวพหุนาม — จอหน้าห้อง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="display">
+
+<section id="login" class="screen hidden" style="color:var(--ink)">
+  <div class="card join-card">
+    <h2>🔐 เข้าสู่ระบบครู</h2>
+    <p class="muted">จอหน้าห้องเป็นตัวควบคุมเกมและบอท ต้องเข้าสู่ระบบด้วยบัญชีครูที่สร้างห้องนี้</p>
+    <label>อีเมล</label><input id="em" type="email">
+    <label>รหัสผ่าน</label><input id="pw" type="password">
+    <button id="btnLogin" class="btn primary big" style="width:100%;margin-top:14px">เข้าสู่ระบบ</button>
+  </div>
+</section>
+
+<div id="disp" class="disp hidden">
+  <div class="disp-head">
+    <span class="title">🍱 ครัวพหุนาม</span>
+    <span class="pill" style="background:#ffd43b;color:#5c3c00">ห้อง <b id="hCode" style="margin-left:4px"></b></span>
+    <span id="hLevel" class="muted" style="color:#d0bfff"></span>
+    <span id="hTimer" class="disp-timer">0:00</span>
+    <div class="disp-ctrl">
+      <button id="btnStart" class="btn ok">▶ เริ่มเกม</button>
+      <button id="btnEnd" class="btn danger hidden">⏹ จบรอบ</button>
+      <button id="btnAgain" class="btn primary hidden">🔁 เล่นรอบใหม่</button>
+      <button id="btnFull" class="btn small" title="เต็มจอ">⛶</button>
+    </div>
+  </div>
+  <div id="stage" class="disp-stage">
+    <div id="lobby" class="lobby">
+      <div style="font-size:1.4rem">นักเรียนเปิดลิงก์ด้านล่าง แล้วใส่รหัสห้อง</div>
+      <div id="joinUrl" class="pill" style="font-size:1.1rem;color:var(--ink)"></div>
+      <div id="bigCode" class="bigcode"></div>
+      <div id="lobbyInfo" class="muted" style="color:#d0bfff"></div>
+      <div id="joined" class="joined"></div>
+    </div>
+    <div id="ended" class="ended hidden"></div>
+  </div>
+  <aside class="disp-side">
+    <div class="classgoal">
+      <h3>🎯 เป้าหมายของทั้งห้อง</h3>
+      <div class="goalbar"><i id="gFill" style="width:0"></i></div>
+      <div id="gText" style="margin-top:6px;font-family:Mitr"></div>
+    </div>
+    <div><h3>🏆 อันดับทีม</h3><div id="lb" class="lb"></div></div>
+    <div><h3>📣 ข่าวจากครัว</h3><div id="feed" class="feed"></div></div>
+  </aside>
+</div>
+
+<script type="module">
+import { fb, configured } from './fb.js';
+import * as E from './engine.js';
+import { TEAM_THEMES, BOT_NAMES, roleOf, isBot, $, esc, toast, fmtClock, beep } from './common.js';
+import { createOverview } from './kitchen3d.js';
+
+const params = new URLSearchParams(location.search);
+const code = params.get('room');
+const H = { uid: null, R: null, bank: [], ov: null, handled: { serve: {}, gift: {} }, readySince: {}, noted: {}, lastRes: {}, goalDone: false, lastBot: 0, lastLate: 0, ending: false };
+const roomPath = (p = '') => `rooms/${code}${p ? '/' + p : ''}`;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+if (!configured) document.body.innerHTML = '<p style="padding:30px;font-size:1.3rem">ยังไม่ได้ตั้งค่า Firebase ในไฟล์ firebase-config.js</p>';
+else if (!code) document.body.innerHTML = '<p style="padding:30px;font-size:1.3rem">ไม่พบรหัสห้อง ให้เปิดจอนี้จากหน้าหลังบ้านครู</p>';
+else fb.onUser(async (user) => {
+  if (!user || user.isAnonymous) { $('#login').classList.remove('hidden'); return; }
+  $('#login').classList.add('hidden');
+  H.uid = user.uid;
+  const meta = await fb.get(roomPath('meta'));
+  if (!meta) { document.body.innerHTML = '<p style="padding:30px">ไม่พบห้องนี้</p>'; return; }
+  if (meta.owner !== user.uid) { document.body.innerHTML = '<p style="padding:30px">ห้องนี้เป็นของครูท่านอื่น</p>'; return; }
+  H.bank = Object.values((await fb.get(`teachers/${user.uid}/bank`)) || {});
+  $('#disp').classList.remove('hidden');
+  H.ov = createOverview($('#stage'));
+  fb.on(roomPath(), (R) => { H.R = R; render(); });
+  setInterval(hostTick, 400);
+});
+$('#btnLogin').onclick = async () => { try { await fb.login($('#em').value.trim(), $('#pw').value); } catch (e) { toast('เข้าสู่ระบบไม่สำเร็จ: ' + e.message, 'bad'); } };
+
+// =====================================================================
+// การแสดงผล
+// =====================================================================
+function render() {
+  const R = H.R; if (!R) return;
+  const m = R.meta, st = m.status;
+  $('#hCode').textContent = code;
+  $('#hLevel').textContent = `${E.LEVELS[m.level]?.name || ''} · ${m.minutes} นาที · ทีมละ ${m.teamSize} คน`;
+  $('#btnStart').classList.toggle('hidden', st !== 'lobby');
+  $('#btnEnd').classList.toggle('hidden', st !== 'playing');
+  $('#btnAgain').classList.toggle('hidden', st !== 'ended');
+  $('#lobby').classList.toggle('hidden', st !== 'lobby');
+  $('#ended').classList.toggle('hidden', st !== 'ended');
+  const players = Object.entries(R.players || {});
+  if (st === 'lobby') {
+    $('#bigCode').textContent = code;
+    const url = new URL('index.html', location.href); url.search = '?room=' + code;
+    $('#joinUrl').textContent = url.href;
+    const on = players.filter(([, p]) => p.online).length;
+    $('#lobbyInfo').textContent = `เข้าห้องแล้ว ${on} คน · ทีมไหนคนไม่ครบ ระบบจะใส่เชฟบอทให้`;
+    $('#joined').innerHTML = players.map(([, p]) => `<span class="${p.online ? '' : 'off'}">${esc(p.name)}</span>`).join('');
+  }
+  const teams = Object.entries(R.teams || {});
+  H.ov.setTeams(teams.map(([id, t]) => ({ id, name: t.name, color: t.color, emoji: t.emoji, order: t.order, headers: t.headers, served: t.served || 0,
+    members: (t.seats || []).map((s) => ({ name: t.members?.[s]?.name || '', bot: isBot(s) })) })));
+  teams.forEach(([id, t]) => {
+    const lr = t.lastResult; if (!lr) return;
+    if (H.lastRes[id] === undefined) { H.lastRes[id] = lr.at; return; }
+    if (H.lastRes[id] !== lr.at) { H.lastRes[id] = lr.at; if (lr.ok) { H.ov.celebrate(id, lr.special); beep('ok'); } else H.ov.shake(id); }
+  });
+  // อันดับทีม
+  $('#lb').innerHTML = teams.sort((a, b) => (b[1].score || 0) - (a[1].score || 0)).map(([, t], i) =>
+    `<div class="t" style="border-left:6px solid ${t.color}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div><div class="mitr">${t.emoji} ${esc(t.name)}</div><div style="font-size:.82rem;color:#c5bdd9">🍽️ ${t.served || 0} จาน · ${(t.seats || []).filter((s) => !isBot(s)).map((s) => esc(t.members[s].name)).join(', ')}</div></div><span class="sc">${t.score || 0}</span></div>`).join('')
+    || '<div class="muted">ทีมจะขึ้นเมื่อเริ่มเกม</div>';
+  // เป้าหมายรวม
+  const total = teams.reduce((s, [, t]) => s + (t.served || 0), 0);
+  const goal = m.classGoal || 0;
+  $('#gFill').style.width = goal ? Math.min(100, (total / goal) * 100) + '%' : '0';
+  $('#gText').textContent = goal ? `เสิร์ฟแล้ว ${total} / ${goal} จาน${total >= goal ? ' 🎊 ถึงเป้าหมายแล้ว!' : ''}` : 'ตั้งเป้าหมายเมื่อเริ่มเกม';
+  if (st === 'playing' && goal && total >= goal && !H.goalDone) { H.goalDone = true; teams.forEach(([id]) => H.ov.celebrate(id, true)); toast('🎊 ทั้งห้องทำถึงเป้าหมายแล้ว เก่งมาก!', 'ok'); beep('gift'); }
+  // ข่าว
+  const evs = Object.values(R.events || {}).sort((a, b) => b.at - a.at).slice(0, 8);
+  $('#feed').innerHTML = evs.map((e) => {
+    if (e.type === 'serve') return `<div>${e.special ? '🌟' : '🎉'} <b>${esc(e.teamName)}</b> เสิร์ฟ ${esc(e.answer)}${e.gift ? ' 🎁' : ''}</div>`;
+    if (e.type === 'wrong') return `<div>🤔 <b>${esc(e.teamName)}</b> กำลังแก้ถาดใหม่</div>`;
+    if (e.type === 'sticker') return `<div>💌 ${esc(e.fromName)} → ${esc(e.toName)} ${e.emoji} ${esc(e.text)}</div>`;
+    if (e.type === 'giftIn') return `<div>🎁 <b>${esc(e.fromName)}</b> ส่งของขวัญให้ <b>${esc(e.toName)}</b></div>`;
+    return '';
+  }).join('');
+  if (st === 'ended') renderEnded(teams, total, goal);
+}
+
+function renderEnded(teams, total, goal) {
+  const A = H.R.meta.awards || {};
+  $('#ended').innerHTML = `
+    <div class="title" style="font-size:3rem">ปิดครัวแล้ว!</div>
+    <div style="font-size:1.5rem">${total >= goal ? '🎊 ทั้งห้องทำถึงเป้าหมาย' : '💪 ทั้งห้องเสิร์ฟได้'} ${total} จาน (เป้าหมาย ${goal} จาน)</div>
+    <div class="awards">
+      <div class="award"><div class="e">🏆</div><div>ทีมเสิร์ฟเยอะสุด</div><div class="w">${esc(A.topTeam || '-')}</div></div>
+      <div class="award"><div class="e">⭐</div><div>นักน้ำใจ</div><div class="w">${esc(A.kind || '-')}</div></div>
+      <div class="award"><div class="e">✅</div><div>นักตรวจเป๊ะ</div><div class="w">${esc(A.check || '-')}</div></div>
+      <div class="award"><div class="e">💬</div><div>ขวัญใจเพื่อน</div><div class="w">${esc(A.praise || '-')}</div></div>
+    </div>`;
+}
+
+setInterval(() => {
+  const R = H.R; if (!R) return;
+  if (R.meta.status === 'playing') {
+    const left = R.meta.endAt - fb.now();
+    $('#hTimer').textContent = fmtClock(left);
+    $('#hTimer').classList.toggle('warn', left < 30000);
+  } else $('#hTimer').textContent = fmtClock(R.meta.status === 'ended' ? 0 : (R.meta.minutes || 0) * 60000);
+}, 250);
+
+// =====================================================================
+// ปุ่มควบคุม
+// =====================================================================
+$('#btnFull').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+$('#btnStart').onclick = startGame;
+$('#btnEnd').onclick = () => { if (confirm('จบรอบนี้เลยไหม?')) endGame(); };
+$('#btnAgain').onclick = () => {
+  H.goalDone = false; H.lastRes = {}; H.handled = { serve: {}, gift: {} }; H.ending = false;
+  fb.update(roomPath(), { teams: null, stars: null, events: null, stats: null, 'meta/status': 'lobby', 'meta/awards': null, 'meta/classGoal': null });
+};
+
+function makeOrder(level, T) {
+  // ออเดอร์ของขวัญมาก่อน
+  const q = Object.entries(T?.giftQueue || {}).sort((a, b) => a[1].at - b[1].at);
+  if (q.length) {
+    const [k, g] = q[0];
+    const a1 = g.f1[0], b1 = g.f1[1], a2 = g.f2[0], b2 = g.f2[1];
+    const lv = a1 === a2 && Math.abs(b1) === Math.abs(b2) ? 4 : a1 * a2 === 1 ? 2 : 3;
+    return { order: E.orderFromFactors(a1, b1, a2, b2, lv, { gift: { from: g.from, fromName: g.fromName } }), giftKey: k };
+  }
+  const mode = H.R.meta.bankMode || 'off';
+  const pool = H.bank.filter((b) => Number(level) === 5 || Number(b.level) === Number(level));
+  if (pool.length && (mode === 'only' || (mode === 'mix' && Math.random() < 0.5))) {
+    return { order: E.orderFromBank(pool[Math.floor(Math.random() * pool.length)]) };
+  }
+  // ไม่ให้ได้โจทย์ซ้ำกับจานก่อนหน้า
+  const prev = T?.order ? E.fmtPoly(T.order.target) : '';
+  let o = E.genOrder(level);
+  for (let i = 0; i < 6 && E.fmtPoly(o.target) === prev; i++) o = E.genOrder(level);
+  return { order: o };
+}
+
+async function startGame() {
+  const R = H.R, m = R.meta;
+  const humans = shuffle(Object.entries(R.players || {}).filter(([, p]) => p.online));
+  if (!humans.length) return toast('ยังไม่มีนักเรียนเข้าห้อง', 'bad');
+  const size = Number(m.teamSize) || 3;
+  const nT = Math.max(1, Math.ceil(humans.length / size));
+  const teams = {};
+  for (let i = 0; i < nT; i++) teams['t' + (i + 1)] = { seats: [], members: {} };
+  humans.forEach(([sid, p], i) => { const t = teams['t' + ((i % nT) + 1)]; t.seats.push(sid); t.members[sid] = { name: p.name, bot: false }; });
+  let b = 0;
+  Object.entries(teams).forEach(([tid, t], i) => {
+    while (t.seats.length < size) { const bid = 'bot' + (++b); t.seats.push(bid); t.members[bid] = { name: BOT_NAMES[(b - 1) % BOT_NAMES.length], bot: true }; }
+    const th = TEAM_THEMES[i % TEAM_THEMES.length];
+    Object.assign(t, { name: th.name, color: th.color, emoji: th.emoji, rot: 0, score: 0, served: 0, wrong: 0, hint: { left: 3, idx: 0 }, giftAt: 0, order: makeOrder(m.level, null).order });
+  });
+  const goal = Number(m.goalSet) || Math.max(3, Math.round(nT * m.minutes * 0.8));
+  const now = fb.now();
+  H.goalDone = false; H.lastRes = {}; H.ending = false;
+  await fb.update(roomPath(), { teams, stars: null, events: null, stats: null, 'meta/status': 'playing', 'meta/startAt': now, 'meta/endAt': now + m.minutes * 60000, 'meta/classGoal': goal, 'meta/awards': null });
+  beep('gift');
+}
+
+// =====================================================================
+// ตัวควบคุมเกม (ทำงานเฉพาะบนจอหน้าห้อง)
+// =====================================================================
+const allFilled = (o) => Object.values(o.pantry).filter((i) => i.loc?.startsWith('cell:')).length === o.nr * o.nc;
+function headersDone(T) { const o = T.order, h = T.headers || {}; for (let i = 0; i < o.nr; i++) if (!E.parseTerm(h['r' + i])) return false; for (let j = 0; j < o.nc; j++) if (!E.parseTerm(h['c' + j])) return false; return true; }
+const inc = (p, n = 1) => fb.tx(roomPath(p), (v) => (v || 0) + n);
+
+function hostTick() {
+  const R = H.R; if (!R || R.meta.status !== 'playing') return;
+  const now = fb.now();
+  if (now >= R.meta.endAt) return endGame();
+  Object.entries(R.teams || {}).forEach(([tid, T]) => { processServe(tid, T, now); processGift(tid, T, now); });
+  if (now - H.lastBot > 1500) { H.lastBot = now; Object.entries(R.teams || {}).forEach(([tid, T]) => botTick(tid, T, now)); }
+  if (now - H.lastLate > 2500) { H.lastLate = now; seatLateJoiners(); }
+}
+
+function processServe(tid, T, now) {
+  const req = T.serveReq;
+  if (!req || H.handled.serve[tid] === req.at) return;
+  H.handled.serve[tid] = req.at;
+  const o = T.order;
+  const r = E.validate(o, T.headers || {}, o.pantry);
+  const base = `teams/${tid}/`;
+  const ups = { [base + 'serveReq']: null, [base + 'checkedBy']: null };
+  inc(`stats/${o.level}/${r.ok ? 'ok' : 'wrong'}`);
+  if (r.ok) {
+    const pts = 10 + (r.special ? 5 : 0) + (o.gift ? 5 : 0);
+    inc(base + 'score', pts);
+    if (o.gift && H.R.teams[o.gift.from]) inc(`teams/${o.gift.from}/score`, 5);
+    if (T.checkedBy && !isBot(T.checkedBy)) inc(`stars/${T.checkedBy}/check`);
+    (T.seats || []).forEach((s) => { if (!isBot(s) && roleOf(T, s) === 'pantry') inc(`stars/${s}/kind`); });
+    const { order, giftKey } = makeOrder(H.R.meta.level, T);
+    if (giftKey) ups[base + `giftQueue/${giftKey}`] = null;
+    Object.assign(ups, {
+      [base + 'served']: (T.served || 0) + 1,
+      [base + 'lastResult']: { ok: true, msg: r.msg, special: !!r.special, gift: !!o.gift, points: pts, orderId: o.id, at: now },
+      [base + 'order']: order, [base + 'headers']: null, [base + 'rot']: (T.rot || 0) + 1, [base + 'hint/idx']: 0, [base + 'botNote']: null,
+    });
+    fb.push(roomPath('events'), { type: 'serve', team: tid, teamName: T.name, answer: r.answer, special: !!r.special, gift: !!o.gift, at: now });
+  } else {
+    inc(`stats/${o.level}/err_${r.err}`);
+    Object.assign(ups, {
+      [base + 'wrong']: (T.wrong || 0) + 1, [base + 'lockUntil']: now + 10000,
+      [base + 'lastResult']: { ok: false, msg: r.msg, err: r.err, at: now },
+    });
+    fb.push(roomPath('events'), { type: 'wrong', team: tid, teamName: T.name, at: now });
+  }
+  fb.update(roomPath(), ups);
+}
+
+function processGift(tid, T, now) {
+  const req = T.giftReq;
+  if (!req || H.handled.gift[tid] === req.at) return;
+  H.handled.gift[tid] = req.at;
+  const base = `teams/${tid}/`;
+  const ups = { [base + 'giftReq']: null };
+  const to = H.R.teams[req.to];
+  const prod = E.productOf(req.f1, req.f2);
+  const label = E.factorLabel(req.f1) + E.factorLabel(req.f2);
+  const ok = to && req.to !== tid && prod.every((v, i) => v === Number(req.ans?.[i]));
+  if (ok) {
+    ups[`teams/${req.to}/giftQueue/${rid()}`] = { from: tid, fromName: T.name, f1: req.f1, f2: req.f2, at: now };
+    ups[base + 'giftAt'] = now;
+    ups[base + 'giftResult'] = { ok: true, msg: `🎁 ส่ง ${label} = ${E.fmtPoly(prod)} ให้${to.name}แล้ว`, at: now };
+    if (!isBot(req.by)) inc(`stars/${req.by}/kind`);
+    fb.push(roomPath('events'), { type: 'giftIn', from: tid, fromName: T.name, to: req.to, toName: to.name, at: now });
+  } else {
+    ups[base + 'giftResult'] = { ok: false, msg: `ผลคูณยังไม่ถูก ${label} ไม่เท่ากับ ${E.fmtPoly(req.ans || [0, 0, 0])} ลองคูณใหม่นะ`, at: now };
+  }
+  fb.update(roomPath(), ups);
+}
+
+function botTick(tid, T, now) {
+  if ((T.lockUntil || 0) > now || !T.order || T.serveReq) return;
+  const o = T.order, P = o.pantry, base = `teams/${tid}/`;
+  const ups = {};
+  const filled = allFilled(o), hdone = headersDone(T);
+  if (filled && hdone && !T.checkedBy) H.readySince[tid] = H.readySince[tid] || now; else H.readySince[tid] = 0;
+  const humanChecker = (T.seats || []).some((s) => !isBot(s) && roleOf(T, s) !== 'serve');
+  let checkerDone = false;
+  (T.seats || []).filter(isBot).forEach((sid) => {
+    const role = roleOf(T, sid);
+    if (Math.random() < 0.35) return;
+    if (role === 'pantry') {
+      const id = Object.keys(P).find((k) => P[k].cell && (P[k].loc || 'pantry') === 'pantry');
+      if (id) ups[base + `order/pantry/${id}/loc`] = 'counter';
+    } else if (role === 'tray') {
+      const id = Object.keys(P).find((k) => P[k].cell && P[k].loc === 'counter');
+      if (id) {
+        const target = 'cell:' + P[id].cell;
+        const occ = Object.keys(P).find((k) => k !== id && P[k].loc === target);
+        if (occ) ups[base + `order/pantry/${occ}/loc`] = 'counter';
+        ups[base + `order/pantry/${id}/loc`] = target;
+      }
+    } else if (role === 'serve') {
+      if (filled && !hdone) ups[base + 'headers'] = E.solution(o);
+      else if (T.checkedBy) ups[base + 'serveReq'] = { by: sid, at: now };
+    }
+    if (role !== 'serve' && !checkerDone && filled && hdone && !T.checkedBy && H.readySince[tid] && now - H.readySince[tid] > (humanChecker ? 4000 : 1200)) {
+      checkerDone = true;
+      const r = E.validate(o, T.headers || {}, P);
+      const key = JSON.stringify([T.headers, Object.values(P).map((i) => i.loc)]);
+      if (r.ok) ups[base + 'checkedBy'] = sid;
+      else if (H.noted[tid] !== key) { H.noted[tid] = key; ups[base + 'botNote'] = { at: now, msg: `🤖 ${T.members[sid].name}: ยังไม่ถูกนะ ${r.msg}` }; }
+    }
+  });
+  if (Object.keys(ups).length) fb.update(roomPath(), ups);
+}
+
+function seatLateJoiners() {
+  const R = H.R; const teams = R.teams || {};
+  const seated = new Set(Object.values(teams).flatMap((t) => t.seats || []));
+  const late = Object.entries(R.players || {}).filter(([sid, p]) => p.online && !seated.has(sid));
+  if (!late.length) return;
+  const T2 = JSON.parse(JSON.stringify(teams));
+  late.forEach(([sid, p]) => {
+    const humans = (t) => (t.seats || []).filter((s) => !isBot(s)).length;
+    const withBot = Object.entries(T2).filter(([, t]) => (t.seats || []).some(isBot)).sort((a, b) => humans(a[1]) - humans(b[1]));
+    if (withBot.length) {
+      const t = withBot[0][1]; const i = t.seats.findIndex(isBot); delete t.members[t.seats[i]]; t.seats[i] = sid; t.members[sid] = { name: p.name, bot: false };
+    } else {
+      const t = Object.values(T2).sort((a, b) => a.seats.length - b.seats.length)[0]; t.seats.push(sid); t.members[sid] = { name: p.name, bot: false };
+    }
+  });
+  const ups = {};
+  Object.entries(T2).forEach(([tid, t]) => { ups[`teams/${tid}/seats`] = t.seats; ups[`teams/${tid}/members`] = t.members; });
+  fb.update(roomPath(), ups);
+}
+
+async function endGame() {
+  if (H.ending) return; H.ending = true;
+  const R = H.R, m = R.meta;
+  const teams = R.teams || {}, stars = R.stars || {};
+  const nameOf = (sid) => Object.values(teams).map((t) => t.members?.[sid]?.name).find(Boolean) || R.players?.[sid]?.name || '';
+  const top = (f) => { const e = Object.entries(stars).filter(([s, v]) => !isBot(s) && (v[f] || 0) > 0).sort((a, b) => (b[1][f] || 0) - (a[1][f] || 0)); if (!e.length) return ''; const best = e[0][1][f]; return e.filter(([, v]) => v[f] === best).map(([s]) => nameOf(s)).join(', '); };
+  const tl = Object.values(teams).sort((a, b) => (b.score || 0) - (a.score || 0));
+  const awards = { topTeam: tl.length ? tl.filter((t) => t.score === tl[0].score).map((t) => `${t.emoji} ${t.name}`).join(', ') : '', kind: top('kind'), check: top('check'), praise: top('praise') };
+  const total = Object.values(teams).reduce((s, t) => s + (t.served || 0), 0);
+  const students = {};
+  Object.values(teams).forEach((t) => (t.seats || []).forEach((s) => {
+    if (isBot(s)) return;
+    students[s] = { name: t.members[s].name, team: t.name, served: t.served || 0, kind: stars[s]?.kind || 0, check: stars[s]?.check || 0, praise: stars[s]?.praise || 0 };
+  }));
+  const summary = {
+    at: m.startAt || fb.now(), code, level: m.level, minutes: m.minutes, className: m.className || '', classGoal: m.classGoal || 0, total, goalReached: total >= (m.classGoal || 0),
+    teams: Object.fromEntries(Object.entries(teams).map(([id, t]) => [id, { name: t.name, emoji: t.emoji, score: t.score || 0, served: t.served || 0, wrong: t.wrong || 0, members: (t.seats || []).filter((s) => !isBot(s)).map((s) => t.members[s].name) }])),
+    students, stats: R.stats || {}, awards,
+  };
+  await fb.update(roomPath(), { 'meta/status': 'ended', 'meta/awards': awards, 'meta/endedAt': fb.now() });
+  await fb.set(`results/${H.uid}/${code}_${summary.at}`, summary);
+  beep('gift');
+}
+</script>
+</body>
+</html>

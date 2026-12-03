@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "teachers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "results": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        "meta": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)"
+        },
+        "roster": {
+          ".write": "auth != null && root.child('rooms').child($code).child('meta/owner').val() === auth.uid"
+        },
+        "players": { "$sid": { ".write": "auth != null" } },
+        "teams": { ".write": "auth != null" },
+        "stars": { ".write": "auth != null" },
+        "events": { ".write": "auth != null" },
+        "stats": { ".write": "auth != null" }
+      }
+    }
+  }
+}

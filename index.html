@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ครัวพหุนาม — นักเรียน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<!-- 1) เข้าห้อง -->
+<section id="scrJoin" class="screen">
+  <div class="hero">🍱</div>
+  <h1 class="title">ครัวพหุนาม</h1>
+  <p class="muted center" style="margin-top:4px">ช่วยกันจัดถาด แยกตัวประกอบให้ทันออเดอร์!</p>
+  <div class="card join-card">
+    <div id="stepCode">
+      <label for="inCode">รหัสห้องจากจอหน้าห้อง</label>
+      <input id="inCode" class="code-input" inputmode="numeric" maxlength="5" placeholder="•••••" autocomplete="off">
+      <button id="btnCode" class="btn primary big" style="width:100%;margin-top:12px">เข้าห้อง</button>
+    </div>
+    <div id="stepName" class="hidden">
+      <div class="row" style="margin-bottom:8px"><b class="grow mitr">แตะชื่อของตัวเอง</b><button id="btnBack" class="btn small ghost">เปลี่ยนห้อง</button></div>
+      <div id="names" class="names"></div>
+    </div>
+  </div>
+  <p id="cfgWarn" class="hidden card" style="margin-top:14px;max-width:440px;color:#c92a2a">ยังไม่ได้ตั้งค่า Firebase ในไฟล์ firebase-config.js ดูวิธีในคู่มือ README.md</p>
+</section>
+
+<!-- 2) รอเริ่มเกม -->
+<section id="scrLobby" class="screen hidden">
+  <div class="hero">👩‍🍳</div>
+  <h2 class="center">สวัสดี <span id="lobbyName"></span></h2>
+  <p class="muted center">รอครูเริ่มเกมสักครู่นะ ระบบจะจัดทีมให้อัตโนมัติ</p>
+  <div class="card" style="width:min(94vw,440px)">
+    <b class="mitr">เพื่อนที่เข้าห้องแล้ว</b>
+    <div id="lobbyList" class="chips" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- 3) หน้าเกม -->
+<section id="game" class="hidden">
+  <div class="topbar">
+    <span id="teamChip" class="teamchip"></span>
+    <span id="timer" class="timer">0:00</span>
+    <span class="pill" title="จานที่เสิร์ฟแล้ว">🍽️ <span id="served">0</span></span>
+    <span class="pill" title="คะแนนทีม">⭐ <span id="score">0</span></span>
+    <div class="goalbar" title="เป้าหมายรวมของห้อง"><i id="goalFill" style="width:0"></i></div>
+  </div>
+  <div class="orderbar">
+    <span class="ticket">🧾</span>
+    <div class="grow">
+      <div><span class="muted" style="font-size:.85rem">ออเดอร์</span><span id="orderBadge"></span></div>
+      <div id="orderPoly" class="poly"></div>
+    </div>
+    <div class="ans" id="ansPreview"></div>
+  </div>
+  <div id="stage" class="stage">
+    <div id="mates" class="mates"></div>
+    <div class="views">
+      <button data-v="all" title="ทั้งครัว">🏠</button>
+      <button data-v="pantry" title="ชั้นวัตถุดิบ">🧺</button>
+      <button data-v="tray" title="ถาด">🍱</button>
+    </div>
+    <div id="lock" class="lock hidden"></div>
+  </div>
+  <div id="hintBox" class="hintbox hidden"></div>
+  <div class="rolebar">
+    <div class="role"><span id="roleIc" class="ic"></span><div class="grow"><div id="roleNm" class="nm"></div><div id="roleTip" class="tip"></div></div></div>
+    <div class="actions">
+      <button id="btnHint" class="btn" style="background:#fff3bf">💡 คำใบ้</button>
+      <button id="btnCheck" class="btn blue">✔ ตรวจแล้วถูก</button>
+      <button id="btnServe" class="btn ok">🛎️ เสิร์ฟ</button>
+      <button id="btnGift" class="btn purple">🎁 ของขวัญ</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4) จบเกม -->
+<section id="scrEnd" class="screen hidden">
+  <div class="hero">🏆</div>
+  <h1 class="title">ปิดครัวแล้ว!</h1>
+  <div id="endBody" class="card" style="width:min(94vw,480px);margin-top:10px"></div>
+</section>
+
+<!-- ป๊อปอัปต่าง ๆ -->
+<div id="kp" class="overlay hidden">
+  <div class="sheet">
+    <div class="row"><b id="kpTitle" class="grow mitr"></b><button class="btn small ghost" data-close>ปิด</button></div>
+    <div id="kpDisp" class="kp-display"></div>
+    <div class="keypad">
+      <button>7</button><button>8</button><button>9</button><button class="del" data-k="del">⌫</button>
+      <button>4</button><button>5</button><button>6</button><button data-k="-">−</button>
+      <button>1</button><button>2</button><button>3</button><button class="x" data-k="x">x</button>
+      <button data-k="clr" style="font-size:1rem">ล้าง</button><button>0</button><button class="ok" data-k="ok" style="grid-column:span 2">ตกลง</button>
+    </div>
+  </div>
+</div>
+
+<div id="stk" class="overlay hidden">
+  <div class="sheet">
+    <div class="row"><b class="grow mitr">ส่งคำชื่นชมให้เพื่อน 💌</b><button class="btn small ghost" data-close>ข้าม</button></div>
+    <p class="muted" style="margin:6px 0">เลือกเพื่อน 1 คน แล้วเลือกสติกเกอร์</p>
+    <div id="stkMates" class="chips"></div>
+    <div id="stkList" class="stickers"></div>
+  </div>
+</div>
+
+<div id="gift" class="overlay hidden">
+  <div class="sheet">
+    <div class="row"><b class="grow mitr">🎁 สร้างออเดอร์ของขวัญ</b><button class="btn small ghost" data-close>ปิด</button></div>
+    <p class="muted" style="margin:6px 0">เลือกตัวประกอบ 2 ตัว คูณให้ถูก แล้วส่งให้ทีมเพื่อน ถ้าทีมนั้นทำได้ ได้แต้มทั้งสองทีม</p>
+    <label>1) เลือกตัวประกอบ 2 ตัว</label>
+    <div id="giftF" class="chips"></div>
+    <label>2) ผลคูณคือ</label>
+    <div class="coefs" id="giftEq"></div>
+    <div class="coefs" style="margin-top:8px"><input id="gA" inputmode="numeric">x² + <input id="gB" inputmode="numeric">x + <input id="gC" inputmode="numeric"></div>
+    <p class="muted center" style="font-size:.85rem;margin:4px 0">ใส่เครื่องหมายลบได้ เช่น −3 พิมพ์เป็น -3</p>
+    <label>3) ส่งให้ทีม</label>
+    <div id="giftTo" class="chips"></div>
+    <button id="giftSend" class="btn purple big" style="width:100%;margin-top:14px">ส่งของขวัญ</button>
+  </div>
+</div>
+
+<div id="resBox" class="result hidden"></div>
+
+<script type="module">
+import { fb, configured } from './fb.js';
+import * as E from './engine.js';
+import { ROLE_INFO, STICKERS, roleOf, hintHolderRole, isBot, $, $$, esc, toast, fmtClock, beep } from './common.js';
+import { createKitchen } from './kitchen3d.js';
+
+const S = { code: null, sid: null, name: '', room: null, tid: null, kitchen: null, selected: null, role: null, viewRole: null,
+  lastResultAt: null, lastGiftAt: null, lastBotNote: null, seenEvents: new Set(), stickerFor: null, kpKey: null, kpVal: '',
+  giftPick: [], giftChoices: [], giftTo: null, unsub: null, firstSnap: true };
+const show = (id) => ['scrJoin', 'scrLobby', 'game', 'scrEnd'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
+const roomPath = (p = '') => `rooms/${S.code}${p ? '/' + p : ''}`;
+const teamPath = (p = '') => roomPath(`teams/${S.tid}${p ? '/' + p : ''}`);
+
+if (!configured) { $('#cfgWarn').classList.remove('hidden'); }
+
+// ---------- เข้าห้อง ----------
+const params = new URLSearchParams(location.search);
+if (params.get('room')) $('#inCode').value = params.get('room');
+$('#btnCode').onclick = enterCode;
+$('#inCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') enterCode(); });
+$('#btnBack').onclick = () => { $('#stepName').classList.add('hidden'); $('#stepCode').classList.remove('hidden'); };
+
+async function ensureAuth() { if (!window.__authed) { await fb.anon(); window.__authed = true; } }
+
+async function enterCode() {
+  const code = $('#inCode').value.trim();
+  if (!/^\d{5}$/.test(code)) return toast('รหัสห้องมี 5 หลัก', 'bad');
+  try {
+    await ensureAuth();
+    const meta = await fb.get(`rooms/${code}/meta`);
+    if (!meta) return toast('ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง', 'bad');
+    S.code = code;
+    const [roster, players] = await Promise.all([fb.get(roomPath('roster')), fb.get(roomPath('players'))]);
+    const box = $('#names'); box.innerHTML = '';
+    Object.entries(roster || {}).sort((a, b) => (a[1].no || 0) - (b[1].no || 0) || a[1].name.localeCompare(b[1].name, 'th')).forEach(([sid, st]) => {
+      const b = document.createElement('button');
+      const taken = players?.[sid]?.online;
+      b.className = taken ? 'taken' : '';
+      b.textContent = (st.no ? st.no + '. ' : '') + st.name + (taken ? ' ✓' : '');
+      b.onclick = () => pickName(sid, st.name, taken);
+      box.appendChild(b);
+    });
+    if (!roster) box.innerHTML = '<p class="muted">ครูยังไม่ได้ใส่รายชื่อนักเรียน</p>';
+    $('#stepCode').classList.add('hidden'); $('#stepName').classList.remove('hidden');
+  } catch (e) { console.error(e); toast('เชื่อมต่อไม่ได้: ' + e.message, 'bad'); }
+}
+
+async function pickName(sid, name, taken) {
+  if (taken && !confirm(`ชื่อ ${name} มีคนใช้อยู่ ถ้าเป็นชื่อของเราจริง กดตกลงเพื่อเข้าแทน`)) return;
+  S.sid = sid; S.name = name;
+  await fb.update(roomPath(`players/${sid}`), { name, online: true, at: fb.now() });
+  fb.onDisconnectSet(roomPath(`players/${sid}/online`), false);
+  localStorage.setItem('kitchen-session', JSON.stringify({ code: S.code, sid, name }));
+  subscribe();
+}
+
+// กลับเข้าห้องเดิมอัตโนมัติเมื่อรีเฟรช
+(async () => {
+  if (!configured) return;
+  try {
+    const sess = JSON.parse(localStorage.getItem('kitchen-session') || 'null');
+    if (!sess || (params.get('room') && params.get('room') !== sess.code)) return;
+    await ensureAuth();
+    const meta = await fb.get(`rooms/${sess.code}/meta`);
+    if (!meta || meta.status === 'ended') return;
+    Object.assign(S, { code: sess.code, sid: sess.sid, name: sess.name });
+    await fb.update(roomPath(`players/${S.sid}`), { name: S.name, online: true, at: fb.now() });
+    fb.onDisconnectSet(roomPath(`players/${S.sid}/online`), false);
+    subscribe();
+  } catch (e) { console.warn(e); }
+})();
+
+function subscribe() {
+  if (S.unsub) return;
+  S.unsub = fb.on(roomPath(), (room) => { S.room = room; render(); });
+  setInterval(tick, 250);
+}
+
+// ---------- วาดหน้าจอ ----------
+function render() {
+  const R = S.room; if (!R) return;
+  const st = R.meta?.status;
+  if (st === 'lobby' || !st) {
+    show('scrLobby'); $('#lobbyName').textContent = S.name;
+    $('#lobbyList').innerHTML = Object.values(R.players || {}).filter((p) => p.online).map((p) => `<button>${esc(p.name)}</button>`).join('');
+    S.tid = null; return;
+  }
+  if (st === 'ended') return renderEnd();
+  S.tid = Object.keys(R.teams || {}).find((t) => (R.teams[t].seats || []).includes(S.sid));
+  if (!S.tid) { show('scrLobby'); $('#lobbyName').textContent = S.name + ' (กำลังจัดทีม…)'; return; }
+  show('game');
+  if (!S.kitchen) {
+    S.kitchen = createKitchen($('#stage'));
+    S.kitchen.setCanDrag(canDrag);
+    S.kitchen.on('drop', onDrop);
+    S.kitchen.on('tapPiece', onTapPiece);
+    S.kitchen.on('tapZone', onTapZone);
+    S.kitchen.on('tapHeader', onTapHeader);
+  }
+  renderGame();
+}
+
+function team() { return S.room?.teams?.[S.tid]; }
+function allFilled(T) { const o = T.order; const n = Object.values(o.pantry).filter((i) => i.loc?.startsWith('cell:')).length; return n === o.nr * o.nc; }
+function headersDone(T) { const o = T.order; const h = T.headers || {}; for (let i = 0; i < o.nr; i++) if (!E.parseTerm(h['r' + i])) return false; for (let j = 0; j < o.nc; j++) if (!E.parseTerm(h['c' + j])) return false; return true; }
+const locked = () => (team()?.lockUntil || 0) > fb.now();
+
+function renderGame() {
+  const R = S.room, T = team(); if (!T?.order) return;
+  const o = T.order;
+  const role = roleOf(T, S.sid);
+  if (role !== S.role) { S.role = role; S.selected = null; S.kitchen.setView(role === 'pantry' ? 'pantry' : role === 'helper' ? 'all' : 'tray'); markView(); }
+  if (S.selected && !o.pantry[S.selected]) S.selected = null;
+  S.kitchen.setState({ order: o, headers: T.headers, selected: S.selected });
+
+  $('#teamChip').textContent = `${T.emoji || ''} ${T.name}`; $('#teamChip').style.background = T.color;
+  $('#served').textContent = T.served || 0; $('#score').textContent = T.score || 0;
+  const total = Object.values(R.teams).reduce((s, t) => s + (t.served || 0), 0);
+  $('#goalFill').style.width = Math.min(100, (total / (R.meta.classGoal || 1)) * 100) + '%';
+  $('#orderPoly').textContent = E.fmtPoly(o.target);
+  $('#orderBadge').innerHTML = (o.gift ? `<span class="badge">🎁 ของขวัญจาก${esc(o.gift.fromName)}</span>` : '') + (o.kind === 'square' ? '<span class="badge gold">จานพิเศษ</span>' : '');
+  const h = T.headers || {};
+  const rows = []; const cols = [];
+  for (let i = 0; i < o.nr; i++) rows.push(E.parseTerm(h['r' + i]));
+  for (let j = 0; j < o.nc; j++) cols.push(E.parseTerm(h['c' + j]));
+  $('#ansPreview').textContent = rows.every(Boolean) && cols.every(Boolean) ? `= ${E.fmtFactor(rows)}${E.fmtFactor(cols)}` : '';
+
+  // สมาชิกทีมและหน้าที่
+  $('#mates').innerHTML = (T.seats || []).map((sid) => {
+    const m = T.members[sid]; const r = ROLE_INFO[roleOf(T, sid)];
+    return `<div class="mate ${sid === S.sid ? 'me' : ''}">${r.icon} ${esc(m.name)}${isBot(sid) ? ' 🤖' : ''}</div>`;
+  }).join('');
+  const ri = ROLE_INFO[role];
+  $('#roleIc').textContent = ri.icon; $('#roleNm').textContent = 'หน้าที่ของคุณ: ' + ri.name; $('#roleTip').textContent = ri.tip;
+
+  // ปุ่ม
+  const hh = T.hint || { left: 3, idx: 0 };
+  const isHintHolder = role === hintHolderRole(T);
+  $('#btnHint').classList.toggle('hidden', !isHintHolder);
+  $('#btnHint').textContent = `💡 คำใบ้ (${hh.left})`;
+  $('#btnHint').disabled = hh.left <= 0 || hh.idx >= 3 || locked();
+  const ready = allFilled(T) && headersDone(T);
+  $('#btnCheck').classList.toggle('hidden', role === 'serve');
+  $('#btnCheck').disabled = !ready || !!T.checkedBy || locked();
+  $('#btnCheck').textContent = T.checkedBy ? `✔ ${T.members[T.checkedBy]?.name || ''} ตรวจแล้ว` : '✔ ตรวจแล้วถูก';
+  $('#btnServe').classList.toggle('hidden', role !== 'serve');
+  $('#btnServe').disabled = !T.checkedBy || !!T.serveReq || locked();
+  $('#btnServe').textContent = T.checkedBy ? '🛎️ เสิร์ฟเลย!' : (ready ? '🛎️ รอเพื่อนตรวจ' : '🛎️ เสิร์ฟ');
+  const otherTeams = Object.keys(R.teams).filter((t) => t !== S.tid);
+  const giftWait = Math.max(0, (T.giftAt || 0) + 45000 - fb.now());
+  $('#btnGift').classList.toggle('hidden', Number(R.meta.level) === 1 || !otherTeams.length);
+  $('#btnGift').disabled = giftWait > 0;
+  $('#btnGift').textContent = giftWait > 0 ? `🎁 อีก ${Math.ceil(giftWait / 1000)} วิ` : '🎁 ของขวัญ';
+
+  // คำใบ้ที่เปิดแล้ว
+  if (hh.idx > 0) {
+    const hs = E.hints(o).slice(0, hh.idx);
+    $('#hintBox').innerHTML = hs.map((t, i) => `<div><b>💡 คำใบ้ ${i + 1}:</b> ${esc(t)}</div>`).join('');
+    $('#hintBox').classList.remove('hidden');
+  } else $('#hintBox').classList.add('hidden');
+
+  // ผลการเสิร์ฟ
+  const lr = T.lastResult;
+  if (lr && lr.at !== S.lastResultAt) {
+    const first = S.lastResultAt === null && S.firstSnap;
+    S.lastResultAt = lr.at;
+    if (!first && fb.now() - lr.at < 8000) showResult(lr, T);
+  }
+  if (S.lastResultAt === null) S.lastResultAt = lr?.at ?? 0;
+  const gr = T.giftResult;
+  if (gr && gr.at !== S.lastGiftAt) { if (S.lastGiftAt !== null && fb.now() - gr.at < 8000) { toast(gr.msg, gr.ok ? 'gift' : 'bad'); beep(gr.ok ? 'gift' : 'bad'); } S.lastGiftAt = gr.at; }
+  if (S.lastGiftAt === null) S.lastGiftAt = gr?.at ?? 0;
+  const bn = T.botNote;
+  if (bn && bn.at !== S.lastBotNote) { if (S.lastBotNote !== null && fb.now() - bn.at < 8000) toast(bn.msg); S.lastBotNote = bn.at; }
+  if (S.lastBotNote === null) S.lastBotNote = bn?.at ?? 0;
+  // สติกเกอร์ที่เพื่อนส่งมาให้เรา
+  Object.entries(R.events || {}).forEach(([k, ev]) => {
+    if (S.seenEvents.has(k)) return; S.seenEvents.add(k);
+    if (S.firstSnap) return;
+    if (ev.type === 'sticker' && ev.to === S.sid) { toast(`${ev.emoji} ${esc(ev.fromName)} ส่ง "${esc(ev.text)}" ให้คุณ`, 'ok'); beep('pop'); }
+    if (ev.type === 'giftIn' && ev.to === S.tid) { toast(`🎁 ${esc(ev.fromName)} ส่งออเดอร์ของขวัญมาให้ทีมเรา!`, 'gift'); beep('gift'); }
+  });
+  S.firstSnap = false;
+}
+
+function tick() {
+  const R = S.room; if (!R || R.meta?.status !== 'playing') return;
+  const left = (R.meta.endAt || 0) - fb.now();
+  $('#timer').textContent = fmtClock(left);
+  $('#timer').classList.toggle('warn', left < 30000);
+  const T = team(); if (!T) return;
+  const lk = (T.lockUntil || 0) - fb.now();
+  $('#lock').classList.toggle('hidden', lk <= 0);
+  if (lk > 0) $('#lock').innerHTML = `🧽 ครัวกำลังเก็บกวาด<br>อีก ${Math.ceil(lk / 1000)} วินาที<br><span style="font-size:.95rem" class="muted">ระหว่างนี้ช่วยกันดูว่าผิดตรงไหน</span>`;
+  const giftWait = Math.max(0, (T.giftAt || 0) + 45000 - fb.now());
+  if (!$('#btnGift').classList.contains('hidden')) { $('#btnGift').disabled = giftWait > 0; $('#btnGift').textContent = giftWait > 0 ? `🎁 อีก ${Math.ceil(giftWait / 1000)} วิ` : '🎁 ของขวัญ'; }
+}
+
+function showResult(lr, T) {
+  const box = $('#resBox');
+  if (lr.ok) {
+    beep('ok'); S.kitchen.celebrate();
+    box.innerHTML = `<div class="big">${lr.special ? '🌟' : '🎉'}</div><h2>${lr.special ? 'จานพิเศษ! กำลังสองสมบูรณ์' : 'เสิร์ฟสำเร็จ!'}</h2><div class="eq">${esc(lr.msg)}</div>${lr.gift ? '<p>🎁 ทำออเดอร์ของขวัญได้ ทั้งสองทีมได้แต้มเพิ่ม</p>' : ''}<p class="muted">+${lr.points} คะแนน</p>`;
+    box.classList.remove('hidden');
+    setTimeout(() => { box.classList.add('hidden'); openStickers(lr.orderId); }, 2200);
+  } else {
+    beep('bad'); S.kitchen.shake();
+    box.innerHTML = `<div class="big">🤔</div><h2>ยังไม่ถูก ลองดูอีกครั้ง</h2><p>${esc(lr.msg)}</p>`;
+    box.classList.remove('hidden');
+    setTimeout(() => box.classList.add('hidden'), 4200);
+  }
+}
+
+function renderEnd() {
+  show('scrEnd');
+  const R = S.room, A = R.meta.awards || {};
+  const T = Object.values(R.teams || {}).find((t) => (t.seats || []).includes(S.sid));
+  const my = R.stars?.[S.sid] || {};
+  const total = Object.values(R.teams || {}).reduce((s, t) => s + (t.served || 0), 0);
+  $('#endBody').innerHTML = `
+    <h3>${total >= R.meta.classGoal ? '🎊 ทั้งห้องทำถึงเป้าหมายแล้ว!' : '💪 ทั้งห้องเสิร์ฟได้ ' + total + ' จาน'}</h3>
+    <p class="muted">เป้าหมายของห้อง ${R.meta.classGoal} จาน · เสิร์ฟได้ ${total} จาน</p>
+    ${T ? `<p><b>${esc(T.emoji)} ${esc(T.name)}</b> เสิร์ฟ ${T.served || 0} จาน · ${T.score || 0} คะแนน</p>` : ''}
+    <h3>ดาวของ ${esc(S.name)}</h3>
+    <div class="row"><span class="pill">⭐ น้ำใจ ${my.kind || 0}</span><span class="pill">✅ ตรวจเป๊ะ ${my.check || 0}</span><span class="pill">💬 ได้รับคำชื่นชม ${my.praise || 0}</span></div>
+    ${A.topTeam ? `<h3 style="margin-top:14px">รางวัลของห้อง</h3><p>🏆 ทีมเสิร์ฟเยอะสุด: ${esc(A.topTeam)}</p>` : ''}
+    ${A.kind ? `<p>⭐ นักน้ำใจ: ${esc(A.kind)}</p>` : ''}${A.check ? `<p>✅ นักตรวจเป๊ะ: ${esc(A.check)}</p>` : ''}${A.praise ? `<p>💬 ขวัญใจเพื่อน: ${esc(A.praise)}</p>` : ''}`;
+  localStorage.removeItem('kitchen-session');
+}
+
+// ---------- การเคลื่อนย้ายวัตถุดิบ ----------
+function canDrag(id) {
+  const T = team(); if (!T || locked()) return false;
+  const loc = T.order.pantry[id]?.loc || 'pantry';
+  if (S.role === 'pantry') return loc === 'pantry' || loc === 'counter';
+  if (S.role === 'tray') return loc === 'counter' || loc.startsWith('cell:');
+  return false;
+}
+function move(id, loc) {
+  const T = team(); const P = T.order.pantry;
+  const ups = { [`order/pantry/${id}/loc`]: loc, checkedBy: null };
+  if (loc.startsWith('cell:')) {
+    const occ = Object.keys(P).find((k) => k !== id && P[k].loc === loc);
+    if (occ) ups[`order/pantry/${occ}/loc`] = P[id].loc?.startsWith('cell:') ? P[id].loc : 'counter';
+  }
+  // แสดงผลทันทีบนเครื่องตัวเอง แล้วส่งขึ้น Firebase
+  Object.entries(ups).forEach(([k, v]) => { const m = k.match(/^order\/pantry\/(\w+)\/loc$/); if (m) P[m[1]].loc = v; });
+  T.checkedBy = null;
+  S.selected = null;
+  renderGame();
+  fb.update(teamPath(), ups);
+  beep('pop');
+}
+function onDrop(id, zone) {
+  if (!canDrag(id)) return;
+  const loc = team().order.pantry[id].loc || 'pantry';
+  if (S.role === 'pantry') {
+    if (zone === 'counter' && loc === 'pantry') return move(id, 'counter');
+    if (zone === 'pantry' && loc === 'counter') return move(id, 'pantry');
+    if (zone.startsWith('cell:')) toast('คนจัดถาดเป็นคนวางลงถาดนะ ส่งไปที่ช่องส่งของก่อน');
+    return renderGame();
+  }
+  if (S.role === 'tray') {
+    if (zone.startsWith('cell:') && zone !== loc) return move(id, zone);
+    if (zone === 'counter' && loc !== 'counter') return move(id, 'counter');
+    if (zone === 'pantry') toast('คนหาวัตถุดิบเป็นคนเก็บของกลับชั้นนะ วางไว้ที่ช่องส่งของได้');
+    return renderGame();
+  }
+}
+function onTapPiece(id) {
+  if (locked()) return;
+  const T = team(); const loc = T.order.pantry[id]?.loc || 'pantry';
+  if (S.role === 'pantry') {
+    if (loc === 'pantry') return move(id, 'counter');
+    if (loc === 'counter') return move(id, 'pantry');
+    return toast('ชิ้นนี้อยู่ในถาดแล้ว คนจัดถาดเป็นคนดูแล');
+  }
+  if (S.role === 'tray') {
+    if (loc === 'pantry') return toast('ชิ้นนี้ยังอยู่บนชั้น ขอให้คนหาวัตถุดิบส่งมาก่อนนะ');
+    S.selected = S.selected === id ? null : id;
+    renderGame();
+    if (S.selected) toast('แตะช่องในถาดที่ต้องการวาง (หรือแตะช่องส่งของเพื่อเอาออก)');
+    return;
+  }
+  toast(ROLE_INFO[S.role].tip);
+}
+function onTapZone(zone) {
+  if (S.role !== 'tray' || !S.selected || locked()) return;
+  if (zone.startsWith('cell:') || zone === 'counter') move(S.selected, zone);
+}
+function onTapHeader(key) {
+  if (locked()) return;
+  if (S.role !== 'serve') return toast('คนตรวจและเสิร์ฟเป็นคนเขียนป้ายขอบถาด ช่วยกันบอกได้นะ');
+  S.kpKey = key; S.kpVal = (team().headers?.[key] || '').replace(/−/g, '-');
+  $('#kpTitle').textContent = key[0] === 'r' ? `ป้ายขอบซ้าย แถวที่ ${+key[1] + 1}` : `ป้ายขอบบน คอลัมน์ที่ ${+key[1] + 1}`;
+  drawKp(); $('#kp').classList.remove('hidden');
+}
+
+// ---------- แป้นพิมพ์ป้ายขอบถาด ----------
+function drawKp() { const t = E.parseTerm(S.kpVal); $('#kpDisp').textContent = S.kpVal ? S.kpVal.replace(/-/g, '−') : '…'; $('#kpDisp').style.color = S.kpVal && !t ? '#e03131' : ''; }
+$$('#kp .keypad button').forEach((b) => b.onclick = () => {
+  const k = b.dataset.k || b.textContent;
+  if (k === 'del') S.kpVal = S.kpVal.slice(0, -1);
+  else if (k === 'clr') S.kpVal = '';
+  else if (k === '-') S.kpVal = S.kpVal.startsWith('-') ? S.kpVal.slice(1) : '-' + S.kpVal; // กดซ้ำเพื่อสลับเครื่องหมาย
+  else if (k === 'x') { if (!S.kpVal.includes('x')) S.kpVal += 'x'; }
+  else if (k === 'ok') {
+    if (S.kpVal && !E.parseTerm(S.kpVal)) return toast('รูปแบบยังไม่ถูก เช่น 2x, -x, 3, -5', 'bad');
+    fb.update(teamPath(), { [`headers/${S.kpKey}`]: S.kpVal || null, checkedBy: null });
+    $('#kp').classList.add('hidden'); return;
+  } else if (!S.kpVal.includes('x') && S.kpVal.replace('-', '').length < 2) S.kpVal += k;
+  drawKp();
+});
+$$('[data-close]').forEach((b) => b.onclick = () => b.closest('.overlay').classList.add('hidden'));
+
+// ---------- ปุ่มต่าง ๆ ----------
+$$('.views button').forEach((b) => b.onclick = () => { S.kitchen?.setView(b.dataset.v); markView(); });
+function markView() { const v = S.kitchen?.getView(); $$('.views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+
+$('#btnHint').onclick = async () => {
+  const res = await fb.tx(teamPath('hint'), (h) => { h = h || { left: 3, idx: 0 }; if (h.left <= 0 || h.idx >= 3) return; h.left -= 1; h.idx += 1; return h; });
+  if (res?.committed !== false) { fb.tx(roomPath(`stars/${S.sid}/kind`), (v) => (v || 0) + 1); beep('pop'); }
+};
+$('#btnCheck').onclick = () => { fb.update(teamPath(), { checkedBy: S.sid }); beep('pop'); };
+$('#btnServe').onclick = () => { fb.update(teamPath(), { serveReq: { by: S.sid, at: fb.now() } }); $('#btnServe').disabled = true; };
+
+// ---------- สติกเกอร์ชื่นชม ----------
+function openStickers(orderId) {
+  if (S.stickerFor === orderId) return;
+  const T = team(); if (!T) return;
+  const mates = (T.seats || []).filter((s) => s !== S.sid && !isBot(s));
+  if (!mates.length) return;
+  S.stickerFor = orderId;
+  let to = mates.length === 1 ? mates[0] : null;
+  const drawM = () => { $('#stkMates').innerHTML = mates.map((s) => `<button data-s="${s}" class="${s === to ? 'sel' : ''}">${esc(T.members[s].name)}</button>`).join(''); $$('#stkMates button').forEach((b) => b.onclick = () => { to = b.dataset.s; drawM(); }); };
+  drawM();
+  $('#stkList').innerHTML = STICKERS.map((s) => `<button data-id="${s.id}">${s.emoji} ${s.text}</button>`).join('');
+  $$('#stkList button').forEach((b) => b.onclick = () => {
+    if (!to) return toast('เลือกเพื่อนก่อนนะ');
+    const s = STICKERS.find((x) => x.id === b.dataset.id);
+    fb.push(roomPath('events'), { type: 'sticker', from: S.sid, fromName: S.name, to, toName: T.members[to].name, emoji: s.emoji, text: s.text, team: S.tid, at: fb.now() });
+    fb.tx(roomPath(`stars/${to}/praise`), (v) => (v || 0) + 1);
+    fb.tx(roomPath(`stars/${S.sid}/kind`), (v) => (v || 0) + 1);
+    $('#stk').classList.add('hidden'); toast(`ส่ง ${s.emoji} ให้ ${esc(T.members[to].name)} แล้ว`, 'ok');
+  });
+  $('#stk').classList.remove('hidden');
+  setTimeout(() => $('#stk').classList.add('hidden'), 15000);
+}
+
+// ---------- ออเดอร์ของขวัญ ----------
+$('#btnGift').onclick = () => {
+  S.giftChoices = E.giftChoices(6, S.room.meta.level); S.giftPick = []; S.giftTo = null;
+  ['#gA', '#gB', '#gC'].forEach((s) => { $(s).value = ''; });
+  drawGift(); $('#gift').classList.remove('hidden');
+};
+function drawGift() {
+  const R = S.room;
+  $('#giftF').innerHTML = S.giftChoices.map((f, i) => `<button data-i="${i}" class="${S.giftPick.includes(i) ? 'sel' : ''}">${E.factorLabel(f)}</button>`).join('');
+  $$('#giftF button').forEach((b) => b.onclick = () => {
+    const i = +b.dataset.i;
+    if (S.giftPick.includes(i)) S.giftPick = S.giftPick.filter((x) => x !== i);
+    else if (S.giftPick.length < 2) S.giftPick.push(i);
+    else S.giftPick = [S.giftPick[1], i];
+    drawGift();
+  });
+  $('#giftEq').textContent = S.giftPick.length === 2 ? S.giftPick.map((i) => E.factorLabel(S.giftChoices[i])).join('') + ' =' : 'เลือกให้ครบ 2 ตัว';
+  $('#giftTo').innerHTML = Object.entries(R.teams).filter(([t]) => t !== S.tid).map(([t, v]) => `<button data-t="${t}" class="${S.giftTo === t ? 'sel' : ''}">${v.emoji} ${esc(v.name)}</button>`).join('');
+  $$('#giftTo button').forEach((b) => b.onclick = () => { S.giftTo = b.dataset.t; drawGift(); });
+}
+$('#giftSend').onclick = () => {
+  if (S.giftPick.length !== 2) return toast('เลือกตัวประกอบให้ครบ 2 ตัว', 'bad');
+  if (!S.giftTo) return toast('เลือกทีมที่จะส่งให้', 'bad');
+  const num = (s) => { const v = $(s).value.trim().replace(/−/g, '-'); return v === '' ? NaN : Number(v); };
+  const ans = [num('#gC'), num('#gB'), num('#gA')];
+  if (ans.some((v) => !Number.isInteger(v))) return toast('ใส่ตัวเลขให้ครบทั้ง 3 ช่อง (ถ้าไม่มีพจน์นั้นใส่ 0)', 'bad');
+  const [f1, f2] = S.giftPick.map((i) => S.giftChoices[i]);
+  fb.update(teamPath(), { giftReq: { by: S.sid, f1, f2, ans, to: S.giftTo, at: fb.now() } });
+  $('#gift').classList.add('hidden');
+  toast('กำลังตรวจของขวัญ…');
+};
+</script>
+</body>
+</html>
