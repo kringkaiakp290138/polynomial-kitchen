@@ -7,6 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  .join-row { display: flex; align-items: center; justify-content: center; gap: 48px; flex-wrap: wrap; }
+  .qrbox { background: #fff; padding: 14px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.35); line-height: 0; }
+  .qrbox svg { width: min(30vh, 300px); height: min(30vh, 300px); display: block; }
+  .qr-cap { font-size: 1.05rem; color: #d0bfff; margin-top: 8px; }
+</style>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -41,9 +48,12 @@
   </div>
   <div id="stage" class="disp-stage">
     <div id="lobby" class="lobby">
-      <div style="font-size:1.4rem">นักเรียนเปิดลิงก์ด้านล่าง แล้วใส่รหัสห้อง</div>
+      <div style="font-size:1.4rem">สแกน QR code หรือเปิดลิงก์ด้านล่าง แล้วใส่รหัสห้อง</div>
+      <div class="join-row">
+        <div><div id="qr" class="qrbox"></div><div class="qr-cap">📱 สแกนด้วยกล้องมือถือ</div></div>
+        <div><div class="qr-cap" style="margin:0 0 6px">รหัสห้อง</div><div id="bigCode" class="bigcode"></div></div>
+      </div>
       <div id="joinUrl" class="pill" style="font-size:1.1rem;color:var(--ink)"></div>
-      <div id="bigCode" class="bigcode"></div>
       <div id="lobbyInfo" class="muted" style="color:#d0bfff"></div>
       <div id="joined" class="joined"></div>
     </div>
@@ -108,6 +118,11 @@ function render() {
     $('#bigCode').textContent = code;
     const url = new URL('index.html', location.href); url.search = '?room=' + code;
     $('#joinUrl').textContent = url.href;
+    if ($('#qr').dataset.url !== url.href && window.qrcode) {
+      const qr = window.qrcode(0, 'M'); qr.addData(url.href); qr.make();
+      $('#qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+      $('#qr').dataset.url = url.href;
+    }
     const on = players.filter(([, p]) => p.online).length;
     $('#lobbyInfo').textContent = `เข้าห้องแล้ว ${on} คน · ทีมไหนคนไม่ครบ ระบบจะใส่เชฟบอทให้`;
     $('#joined').innerHTML = players.map(([, p]) => `<span class="${p.online ? '' : 'off'}">${esc(p.name)}</span>`).join('');
