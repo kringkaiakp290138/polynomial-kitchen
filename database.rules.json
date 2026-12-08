@@ -21,11 +21,45 @@
         "roster": {
           ".write": "auth != null && root.child('rooms').child($code).child('meta/owner').val() === auth.uid"
         },
-        "players": { "$sid": { ".write": "auth != null" } },
-        "teams": { ".write": "auth != null" },
-        "stars": { ".write": "auth != null" },
-        "events": { ".write": "auth != null" },
-        "stats": { ".write": "auth != null" }
+        "players": {
+          "$sid": {
+            ".write": "auth != null"
+          }
+        },
+        "teams": {
+          ".write": "auth != null"
+        },
+        "stars": {
+          ".write": "auth != null"
+        },
+        "events": {
+          ".write": "auth != null"
+        },
+        "stats": {
+          ".write": "auth != null"
+        }
+      }
+    },
+    "tournaments": {
+      "$code": {
+        ".read": "auth != null",
+        "meta": {
+          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)"
+        },
+        "roster": {
+          ".write": "auth != null && root.child('tournaments').child($code).child('meta/owner').val() === auth.uid"
+        },
+        "schedule": {
+          ".write": "auth != null && root.child('tournaments').child($code).child('meta/owner').val() === auth.uid"
+        },
+        "teams": {
+          ".write": "auth != null"
+        },
+        "players": {
+          "$sid": {
+            ".write": "auth != null"
+          }
+        }
       }
     }
   }

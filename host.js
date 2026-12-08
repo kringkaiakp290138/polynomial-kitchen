@@ -39,15 +39,27 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
     if (!humans.length) return 'ยังไม่มีผู้เล่นเข้าห้อง';
     const size = Number(m.teamSize) || 3;
     const nT = Math.max(1, Math.ceil(humans.length / size));
+    const defs = [];
+    for (let i = 0; i < nT; i++) defs.push({ members: [] });
+    humans.forEach(([sid, p], i) => defs[i % nT].members.push({ sid, name: p.name }));
+    return startWith(defs);
+  }
+  // เริ่มเกมด้วยทีมที่กำหนดไว้แล้ว (ใช้กับนัดในทัวร์นาเมนต์) · ที่นั่งที่ว่างใส่เชฟบอทแทน
+  async function startWith(defs) {
+    const m = getRoom().meta;
+    const size = Number(m.teamSize) || 3;
     const teams = {};
-    for (let i = 0; i < nT; i++) teams['t' + (i + 1)] = { seats: [], members: {} };
-    humans.forEach(([sid, p], i) => { const t = teams['t' + ((i % nT) + 1)]; t.seats.push(sid); t.members[sid] = { name: p.name, bot: false }; });
     let b = 0;
-    Object.entries(teams).forEach(([tid, t], i) => {
+    defs.forEach((d, i) => {
+      const t = { seats: [], members: {} };
+      d.members.forEach((p) => { t.seats.push(p.sid); t.members[p.sid] = { name: p.name, bot: false }; });
       while (t.seats.length < size) { const bid = 'bot' + (++b); t.seats.push(bid); t.members[bid] = { name: BOT_NAMES[(b - 1) % BOT_NAMES.length], bot: true }; }
-      const th = TEAM_THEMES[i % TEAM_THEMES.length];
-      Object.assign(t, { name: th.name, color: th.color, emoji: th.emoji, rot: 0, score: 0, served: 0, wrong: 0, hint: { left: 3, idx: 0 }, giftAt: 0, order: makeOrder(m.level, null).order });
+      const th = TEAM_THEMES[(d.theme ?? i) % TEAM_THEMES.length];
+      Object.assign(t, { name: d.name || th.name, color: th.color, emoji: th.emoji, rot: 0, score: 0, served: 0, wrong: 0, hint: { left: 3, idx: 0 }, giftAt: 0, order: makeOrder(m.level, null).order });
+      if (d.ref) t.ref = d.ref;
+      teams['t' + (i + 1)] = t;
     });
+    const nT = defs.length;
     const goal = Number(m.goalSet) || Math.max(3, Math.round(nT * m.minutes * 0.8));
     const now = fb.now();
     S.ending = false; S.handled = { serve: {}, gift: {} };
@@ -87,7 +99,7 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
       const { order, giftKey } = makeOrder(getRoom().meta.level, T);
       if (giftKey) ups[base + `giftQueue/${giftKey}`] = null;
       Object.assign(ups, {
-        [base + 'served']: (T.served || 0) + 1,
+        [base + 'served']: (T.served || 0) + 1, [base + 'lastScoreAt']: now,
         [base + 'lastResult']: { ok: true, msg: r.msg, special: !!r.special, gift: !!o.gift, points: pts, orderId: o.id, at: now },
         [base + 'order']: order, [base + 'headers']: null, [base + 'rot']: (T.rot || 0) + 1, [base + 'hint/idx']: 0, [base + 'botNote']: null,
       });
@@ -152,8 +164,9 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
         ups[base + `order/pantry/${id}/loc`] = 'counter';
       }
       if (role === 'serve') {
+        const solo = (T.seats || []).length === 1; // ทีม 1 คนไม่มีคนตรวจ เสิร์ฟได้เลย
         if (filled && !hdone) ups[base + 'headers'] = E.solution(o);
-        else if (T.checkedBy) ups[base + 'serveReq'] = { by: sid, at: now };
+        else if (T.checkedBy || (solo && filled && hdone)) ups[base + 'serveReq'] = { by: sid, at: now };
       }
       if (role !== 'serve' && !checkerDone && filled && hdone && !T.checkedBy && S.readySince[tid] && now - S.readySince[tid] > (humanChecker ? 4000 : 1200)) {
         checkerDone = true;
@@ -217,6 +230,7 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
   let timer = null;
   return {
     start: startGame,
+    startWith,
     end: endGame,
     reset,
     run() { if (!timer) timer = setInterval(hostTick, 400); },

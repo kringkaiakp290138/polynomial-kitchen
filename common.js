@@ -28,7 +28,7 @@ export const STICKERS = [
 export const BOT_NAMES = ['เชฟบอทมะนาว', 'เชฟบอทพริก', 'เชฟบอทกระเทียม', 'เชฟบอทตะไคร้', 'เชฟบอทใบกะเพรา', 'เชฟบอทข่า', 'เชฟบอทมะกรูด', 'เชฟบอทโหระพา'];
 
 // ทุกคนลากอาหารได้ · หน้าที่เฉพาะมีแค่คนเสิร์ฟ (และผู้ช่วยเชฟในทีม 4 คน) สลับกันทุกจาน
-export function rolesFor(n) { return n >= 4 ? ['serve', 'helper', 'cook', 'cook'] : ['serve', 'cook', 'cook']; }
+export function rolesFor(n) { return n >= 4 ? ['serve', 'helper', 'cook', 'cook'] : n === 3 ? ['serve', 'cook', 'cook'] : n === 2 ? ['serve', 'cook'] : ['serve']; }
 export function roleOf(team, sid) {
   const seats = team?.seats || [];
   const i = seats.indexOf(sid);

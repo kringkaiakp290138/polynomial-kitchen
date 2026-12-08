@@ -38,6 +38,7 @@
       <div class="or">หรือ</div>
       <button id="btnNewRoom" class="btn blue" style="width:100%">👫 สร้างห้องเล่นกับเพื่อน</button>
       <button id="btnPractice" class="btn purple" style="width:100%;margin-top:8px">🤖 ฝึกกับบอท</button>
+      <button id="btnNewTour" class="btn ok" style="width:100%;margin-top:8px">🏆 จัดทัวร์นาเมนต์</button>
     </div>
     <div id="stepType" class="hidden">
       <div class="row" style="margin-bottom:4px"><b class="grow mitr">ห้องของเพื่อน <span id="typeCode"></span></b><button class="btn small ghost" data-home>กลับ</button></div>
@@ -53,10 +54,30 @@
       <select id="cLevel"><option value="1">ด่าน 1 ดึงตัวร่วม</option><option value="2" selected>ด่าน 2 x² + bx + c</option><option value="3">ด่าน 3 ax² + bx + c</option><option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option><option value="5">ด่าน 5 ผสมทุกแบบ</option></select>
       <div class="row" style="gap:8px;flex-wrap:nowrap">
         <div class="grow"><label for="cMin">เวลา</label><select id="cMin"><option value="3">3 นาที</option><option value="5" selected>5 นาที</option><option value="7">7 นาที</option><option value="10">10 นาที</option></select></div>
-        <div class="grow"><label for="cSize">คนต่อทีม</label><select id="cSize"><option value="3">3 คน</option><option value="4">4 คน</option></select></div>
+        <div class="grow"><label for="cSize">คนต่อทีม</label><select id="cSize"><option value="1">1 คน</option><option value="2">2 คน</option><option value="3" selected>3 คน</option><option value="4">4 คน</option></select></div>
       </div>
       <p id="createNote" class="muted" style="font-size:.88rem;margin:10px 0 0"></p>
       <button id="btnCreate" class="btn primary big" style="width:100%;margin-top:12px"></button>
+    </div>
+    <div id="stepTour" class="hidden">
+      <div class="row" style="margin-bottom:4px"><b class="grow mitr">🏆 จัดทัวร์นาเมนต์</b><button class="btn small ghost" data-home>กลับ</button></div>
+      <p class="muted" style="font-size:.86rem;margin:4px 0">ผู้จัดไม่ได้ลงแข่ง แต่ชมการแข่งขันได้ทุกคู่ เครื่องของผู้จัดจะเป็นตัวควบคุมการแข่งขัน</p>
+      <label for="tOrg">ชื่อผู้จัด</label><input id="tOrg" maxlength="20" placeholder="เช่น ต้นกล้า">
+      <label for="tName">ชื่อรายการ</label><input id="tName" maxlength="40" placeholder="เช่น ศึกเชฟพหุนาม ม.2">
+      <label for="tFormat">รูปแบบ</label>
+      <select id="tFormat"><option value="league">ลีกพบกันหมด นัดเดียว (แบบลาลีกา)</option><option value="cup">แบ่งกลุ่ม + น็อกเอาต์ จนถึงรอบชิง</option></select>
+      <div id="tLeagueBox"><label for="tTeams">จำนวนทีม</label><select id="tTeams"></select></div>
+      <div id="tCupBox" class="hidden row" style="gap:8px;flex-wrap:nowrap">
+        <div class="grow"><label for="tGroups">จำนวนกลุ่ม</label><select id="tGroups"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></div>
+        <div class="grow"><label for="tPer">ทีมต่อกลุ่ม</label><select id="tPer"><option>3</option><option selected>4</option></select></div>
+      </div>
+      <label for="tLevel">ด่าน</label><select id="tLevel"><option value="1">ด่าน 1 ดึงตัวร่วม</option><option value="2" selected>ด่าน 2 x² + bx + c</option><option value="3">ด่าน 3 ax² + bx + c</option><option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option><option value="5">ด่าน 5 ผสมทุกแบบ</option></select>
+      <div class="row" style="gap:8px;flex-wrap:nowrap">
+        <div class="grow"><label for="tMin">เวลาต่อนัด</label><select id="tMin"><option value="2">2 นาที</option><option value="3" selected>3 นาที</option><option value="5">5 นาที</option><option value="7">7 นาที</option></select></div>
+        <div class="grow"><label for="tSize">คนต่อทีม</label><select id="tSize"><option value="1">1 คน</option><option value="2" selected>2 คน</option><option value="3">3 คน</option><option value="4">4 คน</option></select></div>
+      </div>
+      <p id="tSummary" class="muted" style="font-size:.86rem;margin:10px 0 0"></p>
+      <button id="btnTourCreate" class="btn ok big" style="width:100%;margin-top:10px">สร้างทัวร์นาเมนต์</button>
     </div>
     <div id="stepName" class="hidden">
       <div class="row" style="margin-bottom:8px"><b class="grow mitr">แตะชื่อของตัวเอง</b><button id="btnBack" class="btn small ghost">เปลี่ยนห้อง</button></div>
@@ -125,6 +146,19 @@
   </div>
 </section>
 
+<!-- ทัวร์นาเมนต์ (ผู้แข่งขัน) -->
+<section id="scrTour" class="screen hidden" style="justify-content:flex-start">
+  <div class="arena-badge">🏆 ทัวร์นาเมนต์</div>
+  <h1 id="trName" class="title" style="font-size:1.7rem;text-align:center"></h1>
+  <p id="trInfo" class="muted center" style="margin:2px 0 10px"></p>
+  <div class="card" style="width:min(96vw,560px)">
+    <div id="trMe"></div>
+    <div id="trTeam"></div>
+    <div id="trBody"></div>
+  </div>
+  <button class="btn ghost" id="btnTourLeave" style="margin-top:12px">ออกจากทัวร์นาเมนต์</button>
+</section>
+
 <!-- 4) จบเกม -->
 <section id="scrEnd" class="screen hidden">
   <div class="hero">🏆</div>
@@ -132,6 +166,7 @@
   <div id="endBody" class="card" style="width:min(94vw,480px);margin-top:10px"></div>
   <div class="row" style="margin-top:14px;justify-content:center">
     <button id="btnAgainS" class="btn primary hidden">🔁 เล่นอีกรอบ</button>
+    <button id="btnBackTour" class="btn ok hidden">🏆 กลับสู่ทัวร์นาเมนต์</button>
     <button class="btn ghost" data-leave>กลับหน้าแรก</button>
   </div>
 </section>
@@ -183,11 +218,13 @@ import * as E from './engine.js';
 import { ROLE_INFO, STICKERS, roleOf, hintHolderRole, isBot, $, $$, esc, toast, fmtClock, beep } from './common.js';
 import { createKitchen } from './kitchen3d.js';
 import { createHost } from './host.js';
+import { standings, tableHtml, matchHtml, teamLabel } from './tourney.js';
+import { TEAM_THEMES } from './common.js';
 
 const S = { code: null, sid: null, name: '', room: null, tid: null, kitchen: null, selected: null, role: null, viewRole: null,
   lastResultAt: null, lastGiftAt: null, lastBotNote: null, seenEvents: new Set(), stickerFor: null, kpKey: null, kpVal: '',
   giftPick: [], giftChoices: [], giftTo: null, unsub: null, firstSnap: true, uid: null, host: null, autoStarted: false, createMode: null };
-const show = (id) => ['scrJoin', 'scrLobby', 'game', 'scrEnd'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
+const show = (id) => ['scrJoin', 'scrLobby', 'game', 'scrEnd', 'scrTour'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
 const roomPath = (p = '') => `rooms/${S.code}${p ? '/' + p : ''}`;
 const teamPath = (p = '') => roomPath(`teams/${S.tid}${p ? '/' + p : ''}`);
 
@@ -200,7 +237,7 @@ $('#btnCode').onclick = enterCode;
 $('#inCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') enterCode(); });
 $('#btnBack').onclick = () => step('stepCode');
 $$('[data-home]').forEach((b) => b.onclick = () => step('stepCode'));
-const step = (id) => ['stepCode', 'stepName', 'stepType', 'stepCreate'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
+const step = (id) => ['stepCode', 'stepName', 'stepType', 'stepCreate', 'stepTour'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
 const savedName = () => localStorage.getItem('kitchen-name') || '';
 
 async function ensureAuth() {
@@ -247,12 +284,15 @@ $('#btnCreate').onclick = async () => {
 $('#btnJoinTyped').onclick = () => {
   const name = $('#inName').value.trim();
   if (!name) return toast('พิมพ์ชื่อของคุณก่อนนะ', 'bad');
+  if (S.joinTarget === 'tour') return tourJoin('p' + S.uid, name);
   joinAs('p' + S.uid, name);
 };
 $('#inName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnJoinTyped').click(); });
 $('#btnSStart').onclick = async () => { const err = await S.host?.start(); if (err) toast(err, 'bad'); else beep('gift'); };
 $('#btnAgainS').onclick = () => { S.autoStarted = false; S.host?.reset(); };
+$('#btnBackTour').onclick = () => backToTour();
 $$('[data-leave]').forEach((b) => b.onclick = async () => {
+  if (S.tour) return backToTour(); // อยู่ในนัดของทัวร์นาเมนต์ → กลับหน้าทัวร์นาเมนต์
   try { if (S.code && S.sid) await fb.update(roomPath(`players/${S.sid}`), { online: false }); } catch (e) { /* ไม่เป็นไร */ }
   localStorage.removeItem('kitchen-session');
   location.href = location.pathname;
@@ -264,7 +304,12 @@ async function enterCode() {
   try {
     await ensureAuth();
     const meta = await fb.get(`rooms/${code}/meta`);
-    if (!meta) return toast('ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง', 'bad');
+    if (!meta) {
+      const tmeta = await fb.get(`tournaments/${code}/meta`);
+      if (!tmeta) return toast('ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง', 'bad');
+      return openTourJoin(code, tmeta);
+    }
+    S.joinTarget = 'room';
     S.code = code;
     if (isStudentRoom(meta)) {
       $('#typeCode').textContent = code; $('#inName').value = savedName();
@@ -287,6 +332,7 @@ async function enterCode() {
 
 async function pickName(sid, name, taken) {
   if (taken && !confirm(`ชื่อ ${name} มีคนใช้อยู่ ถ้าเป็นชื่อของเราจริง กดตกลงเพื่อเข้าแทน`)) return;
+  if (S.joinTarget === 'tour') return tourJoin(sid, name);
   joinAs(sid, name);
 }
 async function joinAs(sid, name) {
@@ -302,6 +348,13 @@ async function joinAs(sid, name) {
 (async () => {
   if (!configured) return;
   try {
+    // ผู้แข่งขันทัวร์นาเมนต์: กลับเข้าทัวร์นาเมนต์เดิม (ระบบพาเข้านัดที่กำลังแข่งให้เอง)
+    const ts = JSON.parse(localStorage.getItem('kitchen-tour') || 'null');
+    if (ts && (!params.get('room') || params.get('room') === ts.code)) {
+      await ensureAuth();
+      const tm = await fb.get(`tournaments/${ts.code}/meta`);
+      if (tm) { S.tour = { code: ts.code }; S.sid = ts.sid; S.name = ts.name; subscribeTour(); return; }
+    }
     const sess = JSON.parse(localStorage.getItem('kitchen-session') || 'null');
     if (!sess || (params.get('room') && params.get('room') !== sess.code)) return;
     await ensureAuth();
@@ -314,10 +367,11 @@ async function joinAs(sid, name) {
   } catch (e) { console.warn(e); }
 })();
 
+let tickTimer = null;
 function subscribe() {
   if (S.unsub) return;
   S.unsub = fb.on(roomPath(), (room) => { S.room = room; render(); });
-  setInterval(tick, 250);
+  if (!tickTimer) tickTimer = setInterval(tick, 250);
 }
 // เครื่องของคนสร้างห้อง (นักเรียน) ทำหน้าที่ควบคุมเกมแทนจอหน้าห้อง
 function ensureHost(R) {
@@ -329,6 +383,12 @@ const isOwner = () => !!S.host;
 function renderStudentLobby(R) {
   const m = R.meta, mine = isOwner();
   $('#roomBox').classList.toggle('hidden', !isStudentRoom(m));
+  if (m.kind === 'match') {
+    $('#lobbyMsg').innerHTML = '🏆 เตรียมพร้อม! นัดของทีมคุณกำลังจะเริ่ม<br><span id="matchCount" class="bigcount"></span>';
+    const TT = S.tourT, r = TT?.schedule?.rounds?.[m.round], mt = r?.matches?.[m.match];
+    if (mt) $('#lobbyList').innerHTML = `<div class="mitr" style="font-size:1.1rem">${esc(r.name)}<br>${teamLabel(TT, mt.a)} <span style="color:#e8590c">VS</span> ${teamLabel(TT, mt.b)}</div>`;
+    return;
+  }
   if (!isStudentRoom(m)) { $('#lobbyMsg').textContent = 'รอครูเริ่มเกมสักครู่นะ ระบบจะจัดทีมให้อัตโนมัติ'; return; }
   $('#lobbyMsg').textContent = m.kind === 'practice' ? 'กำลังเตรียมครัวฝึก…' : mine ? 'รอเพื่อนเข้าห้อง แล้วกดเริ่มเกม' : `รอ ${m.creatorName || 'คนสร้างห้อง'} เริ่มเกมสักครู่นะ`;
   $('#sCode').textContent = S.code;
@@ -384,8 +444,11 @@ function renderGame() {
   const R = S.room, T = team(); if (!T?.order) return;
   const o = T.order;
   const role = roleOf(T, S.sid);
-  if (role !== S.role) { S.role = role; S.selected = null; S.kitchen.setView(role === 'serve' ? 'tray' : 'all'); markView(); }
+  if (role !== S.role) { S.role = role; S.selected = null; S.kitchen.setView('all'); markView(); }
   if (S.selected && !o.pantry[S.selected]) S.selected = null;
+  // จานใหม่เริ่มที่มุมมองทั้งครัว · คนเสิร์ฟ: เมื่อวางอาหารครบ สลับไปมุมถาดให้เขียนป้ายได้สะดวก (สลับให้ครั้งเดียวต่อจาน)
+  if (S.viewOrder !== o.id) { S.viewOrder = o.id; S.viewAuto = false; if (S.kitchen.getView() !== 'all') { S.kitchen.setView('all'); markView(); } }
+  if (role === 'serve' && !S.viewAuto && allFilled(T)) { S.viewAuto = true; S.kitchen.setView('tray'); markView(); }
   S.kitchen.setState({ order: o, headers: T.headers, selected: S.selected });
 
   $('#teamChip').textContent = `${T.emoji || ''} ${T.name}`; $('#teamChip').style.background = T.color;
@@ -421,8 +484,9 @@ function renderGame() {
   $('#btnCheck').disabled = !ready || !!T.checkedBy || locked();
   $('#btnCheck').textContent = T.checkedBy ? `✔ ${T.members[T.checkedBy]?.name || ''} ตรวจแล้ว` : '✔ ตรวจแล้วถูก';
   $('#btnServe').classList.toggle('hidden', role !== 'serve');
-  $('#btnServe').disabled = !T.checkedBy || !!T.serveReq || locked();
-  $('#btnServe').textContent = T.checkedBy ? '🛎️ เสิร์ฟเลย!' : (ready ? '🛎️ รอเพื่อนตรวจ' : '🛎️ เสิร์ฟ');
+  const solo = (T.seats || []).length === 1; // ทีม 1 คน เสิร์ฟได้เลยโดยไม่ต้องมีคนตรวจ
+  $('#btnServe').disabled = !(T.checkedBy || (solo && ready)) || !!T.serveReq || locked();
+  $('#btnServe').textContent = (T.checkedBy || (solo && ready)) ? '🛎️ เสิร์ฟเลย!' : (ready ? '🛎️ รอเพื่อนตรวจ' : '🛎️ เสิร์ฟ');
   const otherTeams = Object.keys(R.teams).filter((t) => t !== S.tid);
   const giftWait = Math.max(0, (T.giftAt || 0) + 45000 - fb.now());
   $('#btnGift').classList.toggle('hidden', Number(R.meta.level) === 1 || !otherTeams.length);
@@ -461,6 +525,7 @@ function renderGame() {
 }
 
 function tick() {
+  tourTick();
   const R = S.room; if (!R || R.meta?.status !== 'playing') return;
   const left = (R.meta.endAt || 0) - fb.now();
   $('#timer').textContent = fmtClock(left);
@@ -495,8 +560,8 @@ function renderEnd() {
   const my = R.stars?.[S.sid] || {};
   const total = Object.values(R.teams || {}).reduce((s, t) => s + (t.served || 0), 0);
   $('#endBody').innerHTML = `
-    <h3>${total >= R.meta.classGoal ? '🎊 ทั้งห้องทำถึงเป้าหมายแล้ว!' : '💪 ทั้งห้องเสิร์ฟได้ ' + total + ' จาน'}</h3>
-    <p class="muted">เป้าหมายของห้อง ${R.meta.classGoal} จาน · เสิร์ฟได้ ${total} จาน</p>
+    ${R.meta.kind === 'match' ? '' : `<h3>${total >= R.meta.classGoal ? '🎊 ทั้งห้องทำถึงเป้าหมายแล้ว!' : '💪 ทั้งห้องเสิร์ฟได้ ' + total + ' จาน'}</h3>
+    <p class="muted">เป้าหมายของห้อง ${R.meta.classGoal} จาน · เสิร์ฟได้ ${total} จาน</p>`}
     ${T ? `<p><b>${esc(T.emoji)} ${esc(T.name)}</b> เสิร์ฟ ${T.served || 0} จาน · ${T.score || 0} คะแนน</p>` : ''}
     <h3>ดาวของ ${esc(S.name)}</h3>
     <div class="row"><span class="pill">⭐ น้ำใจ ${my.kind || 0}</span><span class="pill">✅ ตรวจเป๊ะ ${my.check || 0}</span><span class="pill">💬 ได้รับคำชื่นชม ${my.praise || 0}</span></div>
@@ -504,6 +569,15 @@ function renderEnd() {
     ${A.kind ? `<p>⭐ นักน้ำใจ: ${esc(A.kind)}</p>` : ''}${A.check ? `<p>✅ นักตรวจเป๊ะ: ${esc(A.check)}</p>` : ''}${A.praise ? `<p>💬 ขวัญใจเพื่อน: ${esc(A.praise)}</p>` : ''}`;
   localStorage.removeItem('kitchen-session');
   $('#btnAgainS').classList.toggle('hidden', !isOwner());
+  $('#btnBackTour').classList.toggle('hidden', !S.tour);
+  $('#scrEnd [data-leave]').classList.toggle('hidden', !!S.tour);
+  if (S.tour && R.meta.kind === 'match') {
+    const ts = Object.values(R.teams || {}); const me = ts.find((t) => (t.seats || []).includes(S.sid)); const op = ts.find((t) => t !== me);
+    const res = !me || !op ? '' : me.score > op.score ? '🎉 ทีมของคุณชนะ!' : me.score < op.score ? '💪 ทีมของคุณแพ้ไปนิดเดียว ไว้แก้มือนัดหน้า' : '🤝 เสมอ (ถ้าเป็นรอบน็อกเอาต์ ระบบใช้เกณฑ์ตัดสินต่อ)';
+    if (res) $('#endBody').insertAdjacentHTML('afterbegin', `<h2 class="center" style="margin-top:0">${res}</h2><p class="center mitr" style="font-size:1.3rem">${esc(me.name)} ${me.score} : ${op.score} ${esc(op.name)}</p>`);
+    (S.doneRooms = S.doneRooms || new Set()).add(S.code);
+    clearTimeout(S.backTimer); S.backTimer = setTimeout(() => { if (S.room?.meta?.status === 'ended') backToTour(); }, 9000);
+  }
   $('#btnAgainS').textContent = R.meta.kind === 'practice' ? '🔁 ฝึกอีกรอบ' : '🔁 เล่นอีกรอบ';
 }
 
@@ -657,6 +731,209 @@ $('#giftSend').onclick = () => {
   $('#gift').classList.add('hidden');
   toast('กำลังตรวจของขวัญ…');
 };
+
+// =====================================================================
+// ทัวร์นาเมนต์ (ฝั่งผู้แข่งขันและผู้จัดที่เป็นนักเรียน)
+// =====================================================================
+const tpath = (p = '') => `tournaments/${S.tour.code}${p ? '/' + p : ''}`;
+// ---------- ผู้จัด (นักเรียน) สร้างทัวร์นาเมนต์ ----------
+$('#tTeams').innerHTML = Array.from({ length: 19 }, (_, i) => `<option ${i + 2 === 6 ? 'selected' : ''}>${i + 2}</option>`).join('');
+function tourSummary() {
+  const fmt = $('#tFormat').value;
+  $('#tLeagueBox').classList.toggle('hidden', fmt !== 'league'); $('#tCupBox').classList.toggle('hidden', fmt !== 'cup');
+  const min = +$('#tMin').value;
+  if (fmt === 'league') {
+    const n = +$('#tTeams').value, rounds = n % 2 ? n : n - 1;
+    $('#tSummary').textContent = `${n} ทีม แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีทีมพักนัดละ 1 ทีม)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
+  } else {
+    const g = +$('#tGroups').value, per = +$('#tPer').value, n = g * per;
+    const ko = Math.log2(g * 2), rounds = 3 + ko;
+    $('#tSummary').textContent = `${n} ทีม: รอบแบ่งกลุ่ม 3 นัด แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง (2 อันดับแรกของกลุ่มเข้ารอบ) ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
+  }
+}
+['#tFormat', '#tTeams', '#tGroups', '#tPer', '#tMin'].forEach((x) => $(x).addEventListener('change', tourSummary));
+$('#btnNewTour').onclick = () => { $('#tOrg').value = savedName(); tourSummary(); step('stepTour'); };
+async function newTourCode() {
+  for (let i = 0; i < 30; i++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!(await fb.get(`rooms/${c}/meta`)) && !(await fb.get(`tournaments/${c}/meta`))) return c; }
+  throw new Error('สร้างรหัสไม่สำเร็จ ลองใหม่');
+}
+$('#btnTourCreate').onclick = async () => {
+  const org = $('#tOrg').value.trim(), name = $('#tName').value.trim();
+  if (!org || !name) return toast('ใส่ชื่อผู้จัดและชื่อรายการก่อนนะ', 'bad');
+  $('#btnTourCreate').disabled = true;
+  try {
+    await ensureAuth();
+    localStorage.setItem('kitchen-name', org);
+    const code = await newTourCode();
+    const fmt = $('#tFormat').value;
+    const meta = { owner: S.uid, ownerKind: 'student', organizerName: org, name, format: fmt, level: +$('#tLevel').value, minutes: +$('#tMin').value, teamSize: +$('#tSize').value, breakSec: 30, status: 'register', paused: false, createdAt: fb.now() };
+    if (fmt === 'league') meta.numTeams = +$('#tTeams').value;
+    else { meta.groups = +$('#tGroups').value; meta.perGroup = +$('#tPer').value; meta.numTeams = meta.groups * meta.perGroup; }
+    await fb.set(`tournaments/${code}/meta`, meta);
+    location.href = `tournament.html?t=${code}`;
+  } catch (e) { console.error(e); toast(permMsg(e) ? 'ยังสร้างทัวร์นาเมนต์ไม่ได้ เพราะกฎใน Firebase ยังเป็นฉบับเก่า ให้ครูวางกฎจากไฟล์ database.rules.json ฉบับใหม่' : 'สร้างไม่สำเร็จ: ' + e.message, 'bad'); }
+  $('#btnTourCreate').disabled = false;
+};
+
+// ---------- ผู้แข่งขัน: สมัคร ----------
+async function openTourJoin(code, tmeta) {
+  S.joinTarget = 'tour';
+  S.tour = { code };
+  const roster = tmeta.ownerKind === 'teacher' ? await fb.get(`tournaments/${code}/roster`) : null;
+  if (roster) {
+    const players = await fb.get(`tournaments/${code}/players`);
+    const box = $('#names'); box.innerHTML = '';
+    Object.entries(roster).sort((a, b) => (a[1].no || 0) - (b[1].no || 0) || a[1].name.localeCompare(b[1].name, 'th')).forEach(([sid, st]) => {
+      const b = document.createElement('button'); const taken = !!players?.[sid];
+      b.className = taken ? 'taken' : ''; b.textContent = (st.no ? st.no + '. ' : '') + st.name + (taken ? ' ✓' : '');
+      b.onclick = () => pickName(sid, st.name, false); box.appendChild(b);
+    });
+    return step('stepName');
+  }
+  $('#typeCode').textContent = `🏆 ${tmeta.name}`; $('#inName').value = savedName();
+  step('stepType');
+}
+async function tourJoin(sid, name) {
+  S.sid = sid; S.name = name;
+  localStorage.setItem('kitchen-name', name);
+  localStorage.setItem('kitchen-tour', JSON.stringify({ code: S.tour.code, sid, name }));
+  await fb.update(tpath(`players/${sid}`), { name, online: true, at: fb.now() });
+  fb.onDisconnectSet(tpath(`players/${sid}/online`), false);
+  subscribeTour();
+}
+function subscribeTour() {
+  if (S.tourUnsub) return;
+  S.tourUnsub = fb.on(tpath(), (T) => { S.tourT = T; renderTour(); });
+  if (!tickTimer) tickTimer = setInterval(tick, 250);
+  show('scrTour');
+}
+const myTeamId = (T) => Object.keys(T?.teams || {}).find((id) => T.teams[id].members?.[S.sid]);
+
+// สร้างทีม / เข้าร่วมทีม / ออกจากทีม (ใช้ transaction กันสมัครเกินจำนวน)
+async function leaveTeam() {
+  const T = S.tourT, id = myTeamId(T); if (!id) return;
+  await fb.tx(tpath(`teams/${id}`), (t) => { if (!t) return t; if (t.members) delete t.members[S.sid]; return t.members && Object.keys(t.members).length ? t : null; });
+}
+async function createTeam(name) {
+  const T = S.tourT, m = T.meta;
+  if (m.status !== 'register') return toast('ปิดรับสมัครแล้ว', 'bad');
+  await leaveTeam();
+  let made = false;
+  const id = 'tm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  await fb.tx(tpath('teams'), (teams) => {
+    teams = teams || {};
+    if (Object.keys(teams).length >= m.numTeams) return; // เต็มแล้ว
+    const used = new Set(Object.values(teams).map((t) => t.theme));
+    let th = 0; while (used.has(th)) th++;
+    teams[id] = { name, theme: th, emoji: TEAM_THEMES[th % TEAM_THEMES.length].emoji, createdAt: fb.now(), members: { [S.sid]: { name: S.name } } };
+    made = true; return teams;
+  });
+  if (!made) toast('ทีมครบจำนวนแล้ว เลือกเข้าร่วมทีมที่ยังมีที่ว่างนะ', 'bad'); else beep('pop');
+}
+async function joinTeam(id) {
+  const T = S.tourT, m = T.meta;
+  if (m.status !== 'register') return toast('ปิดรับสมัครแล้ว', 'bad');
+  if (myTeamId(T) === id) return;
+  await leaveTeam();
+  let ok = false;
+  await fb.tx(tpath(`teams/${id}`), (t) => {
+    if (!t) return t;
+    t.members = t.members || {};
+    if (Object.keys(t.members).length >= m.teamSize) return; // ทีมเต็ม
+    t.members[S.sid] = { name: S.name }; ok = true; return t;
+  });
+  if (!ok) toast('ทีมนี้เต็มแล้ว', 'bad'); else beep('pop');
+}
+$('#btnTourLeave').onclick = async () => {
+  if (S.tourT?.meta?.status === 'register') await leaveTeam();
+  try { await fb.update(tpath(`players/${S.sid}`), { online: false }); } catch (e) { /* */ }
+  localStorage.removeItem('kitchen-tour'); localStorage.removeItem('kitchen-session');
+  location.href = location.pathname;
+};
+
+// ---------- หน้าทัวร์นาเมนต์ของผู้แข่งขัน ----------
+function renderTour() {
+  const T = S.tourT; if (!T?.meta) return;
+  const m = T.meta, mine = myTeamId(T);
+  $('#trName').textContent = m.name;
+  $('#trInfo').textContent = `${m.format === 'league' ? 'ลีกพบกันหมด' : 'แบ่งกลุ่ม + น็อกเอาต์'} · ${E.LEVELS[m.level]?.short || ''} · นัดละ ${m.minutes} นาที · ทีมละ ${m.teamSize} คน`;
+  $('#trMe').innerHTML = `<div class="tour-me">👤 <b>${esc(S.name)}</b> ${mine ? `· ทีม ${teamLabel(T, mine)}` : '· ยังไม่มีทีม'}</div>`;
+  // สมัคร: ทีม 1 คนสร้างทีมให้อัตโนมัติ
+  if (m.status === 'register') {
+    if (!mine && Number(m.teamSize) === 1 && !S.autoTeam) { S.autoTeam = true; createTeam(S.name); }
+    const teams = Object.entries(T.teams || {}).sort((a, b) => a[1].createdAt - b[1].createdAt);
+    const full = teams.length >= m.numTeams;
+    $('#trTeam').innerHTML = Number(m.teamSize) === 1 ? '' : `
+      <h3 style="margin:6px 0">เลือกทีม (${teams.length}/${m.numTeams} ทีม)</h3>
+      <div class="teams">${teams.map(([id, t]) => {
+        const n = Object.keys(t.members || {}).length; const isMine = id === mine;
+        return `<div class="tcard"><b>${t.emoji} ${esc(t.name)}</b> <span class="muted">(${n}/${m.teamSize})</span><div>${Object.values(t.members || {}).map((p) => `<span class="chip">${esc(p.name)}</span>`).join('')}</div>
+          ${isMine ? '<div class="muted" style="margin-top:6px">✔ ทีมของคุณ</div>' : n < m.teamSize ? `<button class="btn small blue" style="margin-top:6px" data-join="${id}">เข้าร่วมทีมนี้</button>` : '<div class="muted" style="margin-top:6px">ทีมเต็ม</div>'}</div>`;
+      }).join('')}</div>
+      ${full ? '' : `<div class="row" style="margin-top:10px"><input id="newTeamName" class="grow" maxlength="24" placeholder="ชื่อทีมใหม่" style="width:auto"><button id="btnNewTeam" class="btn primary">สร้างทีม</button></div>`}`;
+    $$('#trTeam [data-join]').forEach((b) => b.onclick = () => joinTeam(b.dataset.join));
+    if ($('#btnNewTeam')) $('#btnNewTeam').onclick = () => { const n = $('#newTeamName').value.trim(); if (!n) return toast('ตั้งชื่อทีมก่อนนะ', 'bad'); createTeam(n); };
+    const ready = teams.filter(([, t]) => Object.keys(t.members || {}).length >= m.teamSize).length;
+    $('#trBody').innerHTML = `<p class="muted center" style="margin-top:12px">รอผู้สมัครให้ครบ ${m.numTeams} ทีม ทีมละ ${m.teamSize} คน (ครบแล้ว ${ready} ทีม)<br>ครบเมื่อไร ระบบจัดตารางและเริ่มนับถอยหลังให้อัตโนมัติ</p>`;
+    $('#btnTourLeave').classList.remove('hidden');
+    return;
+  }
+  $('#trTeam').innerHTML = '';
+  $('#btnTourLeave').textContent = 'ออกจากหน้าทัวร์นาเมนต์';
+  const sch = T.schedule; if (!sch) return;
+  const ri = sch.current, round = sch.rounds[ri];
+  const myMatch = (round?.matches || []).find((x) => x.a === mine || x.b === mine);
+  // ระบบพาเข้าห้องแข่งของทีมเราเอง
+  // ถ้ากำลังดูผลนัดที่แล้วอยู่ ให้ดูต่อก่อน แล้วค่อยเข้านัดใหม่เมื่อใกล้เริ่ม (เหลือไม่ถึง 10 วินาที)
+  const viewingResult = S.room?.meta?.status === 'ended' && round.status === 'countdown' && round.startAt - fb.now() > 10000;
+  if (mine && myMatch?.room && myMatch.status !== 'done' && !S.doneRooms?.has(myMatch.room) && (round.status === 'countdown' || round.status === 'playing') && S.code !== myMatch.room && !viewingResult) {
+    enterMatch(myMatch.room); return;
+  }
+  let head = '';
+  if (m.status === 'finished') head = `<div class="center"><div style="font-size:2.6rem">🏆</div><h2>แชมป์: ${teamLabel(T, m.champion)}</h2>${m.runnerUp ? `<p>🥈 รองแชมป์: ${teamLabel(T, m.runnerUp)}</p>` : ''}${m.champion === mine ? '<h3>🎊 ยินดีด้วย ทีมของคุณเป็นแชมป์!</h3>' : ''}</div>`;
+  else if (!mine) head = '<p class="center">คุณไม่ได้อยู่ในทีมที่แข่งขัน ชมตารางการแข่งขันได้</p>';
+  else if (myMatch) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h2 style="margin:4px 0">${teamLabel(T, myMatch.a)} <span style="color:#e8590c">VS</span> ${teamLabel(T, myMatch.b)}</h2><div id="tourCount" class="bigcount"></div></div>`;
+  else if ((round?.byes || []).includes(mine)) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h3>😌 ทีมของคุณได้พักนัดนี้</h3><div id="tourCount" class="bigcount"></div></div>`;
+  else head = `<div class="center"><div class="muted">${esc(round?.name || '')}</div><h3>ทีมของคุณตกรอบแล้ว ขอบคุณที่ร่วมแข่งขัน 👏</h3><p class="muted">ชมผลการแข่งขันต่อได้</p></div>`;
+  let tables = '';
+  if (m.format === 'league') tables = `<h3>ตารางคะแนน</h3>${tableHtml(T, standings(T, Object.keys(T.teams || {})), { highlight: mine })}`;
+  else {
+    const g = Object.entries(sch.groups || {}).find(([, ids]) => ids.includes(mine));
+    const ko = sch.rounds.filter((r) => r.stage === 'ko');
+    tables = (ko.length ? ko.map((r) => `<h3>${esc(r.name)}</h3><div class="mgrid">${r.matches.map((x) => matchHtml(T, x, null, { highlight: mine })).join('')}</div>`).join('') : '')
+      + (g ? `<h3>กลุ่ม ${g[0]}</h3>${tableHtml(T, standings(T, g[1]), { highlight: mine, qualify: 2 })}` : '');
+  }
+  $('#trBody').innerHTML = `${head}<h3>${esc(round?.name || '')} · ทุกคู่แข่งพร้อมกัน</h3><div class="mgrid">${(round?.matches || []).map((x) => matchHtml(T, x, null, { highlight: mine })).join('')}</div>${tables}`;
+}
+function tourTick() {
+  const T = S.tourT; if (!T?.schedule) return;
+  // ครบเวลาดูผลแล้ว ให้เช็กอีกครั้งว่าต้องเข้านัดใหม่หรือยัง
+  if (S.room?.meta?.status === 'ended' && S.room.meta.kind === 'match') { const r0 = T.schedule.rounds[T.schedule.current]; if (r0?.status === 'countdown' && r0.startAt - fb.now() <= 10000) renderTour(); }
+  const r = T.schedule.rounds[T.schedule.current];
+  const txt = r?.status === 'countdown' ? (T.meta.paused ? '⏸ ผู้จัดพักการนับเวลา' : `เริ่มใน ${fmtClock(r.startAt - fb.now())}`) : r?.status === 'playing' ? '🔴 กำลังแข่ง' : '';
+  ['#tourCount', '#matchCount'].forEach((x) => { const el = $(x); if (el) el.textContent = txt; });
+}
+// เข้า/ออกห้องแข่งของนัด
+function resetRoomState() {
+  Object.assign(S, { tid: null, room: null, role: null, selected: null, lastResultAt: null, lastGiftAt: null, lastBotNote: null, seenEvents: new Set(), stickerFor: null, firstSnap: true });
+}
+async function enterMatch(rc) {
+  if (S.unsub) { S.unsub(); S.unsub = null; }
+  resetRoomState();
+  S.code = rc;
+  await fb.update(roomPath(`players/${S.sid}`), { name: S.name, online: true, at: fb.now() });
+  fb.onDisconnectSet(roomPath(`players/${S.sid}/online`), false);
+  subscribe();
+  beep('gift');
+}
+function backToTour() {
+  clearTimeout(S.backTimer);
+  if (S.unsub) { S.unsub(); S.unsub = null; }
+  resetRoomState();
+  S.code = null;
+  localStorage.removeItem('kitchen-session');
+  show('scrTour'); renderTour();
+}
 </script>
 </body>
 </html>

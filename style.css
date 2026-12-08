@@ -228,3 +228,44 @@ details.rep { background: var(--cream); border: 2px solid rgba(250, 176, 5, .45)
 
 /* ปุ่มขอบบางที่อยู่บนการ์ดสีครีม (เช่น ปุ่ม "กลับ") */
 .card .btn.ghost, .card .row > .btn.ghost, .sheet .btn.ghost { color: var(--paper-ink); background: #ffffff; border-color: #e9b949; }
+
+/* ===================== ทัวร์นาเมนต์ ===================== */
+body.tour { overflow: auto; }
+.tgrid { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.2fr); gap: 14px; align-items: start; }
+@media (max-width: 860px) { .tgrid { grid-template-columns: 1fr; } }
+.sqr2 { background: #fff; padding: 12px; border-radius: 18px; border: 3px solid #fab005; display: inline-block; line-height: 0; }
+.sqr2 svg { width: min(260px, 60vw); height: min(260px, 60vw); }
+.teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.tcard { background: #fff; border: 2px solid #ffe8cc; border-radius: 14px; padding: 9px 11px; }
+.chip { display: inline-block; background: #fff4e6; border-radius: 99px; padding: 3px 9px; margin: 4px 4px 0 0; font-size: .88rem; }
+.chip.empty { background: transparent; border: 1.5px dashed #d0bfa0; color: #a89a86; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+.mc { background: #fff; border: 2px solid #ffe8cc; border-radius: 14px; padding: 8px 10px; position: relative; color: var(--paper-ink); }
+.mc.playing { border-color: #ff6b6b; box-shadow: 0 0 0 3px rgba(255, 107, 107, .15); }
+.mc.me { border-color: #fab005; background: #fff9db; }
+.mc .grp { display: block; font-size: .75rem; color: #9c36b5; font-weight: 700; margin-bottom: 2px; }
+.mc .mt { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-family: 'Mitr'; }
+.mc .mt b { font-size: 1.15rem; min-width: 30px; text-align: right; }
+.mc .mt.w span { color: #2b8a3e; font-weight: 600; }
+.mc .mt.w span::after { content: ' ✔'; }
+.mc .ms { font-size: .8rem; color: var(--paper-muted); margin-top: 2px; }
+table.tt { font-size: .9rem; color: var(--paper-ink); }
+table.tt td, table.tt th { padding: 6px 6px; text-align: center; }
+table.tt td.tn { text-align: left; white-space: nowrap; }
+table.tt tr.me td { background: #fff3bf; font-weight: 700; }
+table.tt tr.q td:first-child { box-shadow: inset 4px 0 0 #40c057; }
+.bracket { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.bcol { min-width: 210px; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
+.bname { font-family: 'Mitr'; color: #e8590c; text-align: center; }
+.champ { text-align: center; padding: 18px; margin-bottom: 14px; border-radius: 22px; background: radial-gradient(ellipse at 50% 0%, rgba(255, 212, 59, .35), transparent 70%), rgba(255, 255, 255, .06); border: 2px solid #fab005; animation: pop2 .5s; }
+details { margin: 8px 0; }
+details summary { cursor: pointer; }
+.watchbox { background: #140f22; border: 2px solid #fab005; border-radius: 20px; width: min(96vw, 1200px); height: min(88vh, 760px); display: flex; flex-direction: column; overflow: hidden; color: #fff; }
+.wscore { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 4px 10px 8px; font-family: 'Mitr'; }
+.wscore > div { display: flex; flex-direction: column; align-items: center; }
+.wscore span { font-size: 2.2rem; color: #ffd43b; line-height: 1; }
+.wscore small { color: #c9bfe0; }
+.wscore .vs { font-size: 1.3rem; color: #ff922b; }
+/* หน้านักเรียน: ทัวร์นาเมนต์ */
+.tour-me { background: linear-gradient(135deg, #fff9db, #fff); border: 2px solid #fab005; border-radius: 16px; padding: 10px 12px; margin-bottom: 10px; }
+.bigcount { font-family: 'Mitr'; font-size: 2.6rem; color: #e8590c; line-height: 1.1; }

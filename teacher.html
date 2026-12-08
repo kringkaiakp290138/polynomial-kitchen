@@ -30,6 +30,7 @@
       <button data-tab="rooms" class="on">🎮 สร้างห้องเกม</button>
       <button data-tab="classes">👩‍🎓 รายชื่อนักเรียน</button>
       <button data-tab="bank">📋 คลังออเดอร์</button>
+      <button data-tab="tours">🏆 ทัวร์นาเมนต์</button>
       <button data-tab="reports">📊 รายงานผล</button>
     </div>
 
@@ -107,8 +108,37 @@
     </section>
 
     <!-- รายงาน -->
+    <section id="tab-tours" class="hidden">
+      <div class="grid2">
+        <div class="card">
+          <h2>สร้างทัวร์นาเมนต์</h2>
+          <p class="muted" style="margin-top:0">ครูเป็นผู้จัด ไม่ได้ลงแข่ง ชมการแข่งขันได้ทุกคู่ ระบบจัดตารางและนับถอยหลังให้อัตโนมัติเมื่อผู้สมัครครบ ทุกคู่ในนัดเดียวกันแข่งพร้อมกัน</p>
+          <label>ชื่อรายการ</label><input id="toName" maxlength="40" placeholder="เช่น ศึกเชฟพหุนาม ม.2/1">
+          <label>ห้องเรียน (รายชื่อนักเรียน)</label><select id="toClass"></select>
+          <label>รูปแบบ</label>
+          <select id="toFormat"><option value="league">ลีกพบกันหมด นัดเดียว (แบบลาลีกา)</option><option value="cup">แบ่งกลุ่ม + น็อกเอาต์ จนถึงรอบชิง</option></select>
+          <div id="toLeague"><label>จำนวนทีม</label><select id="toTeams"></select></div>
+          <div id="toCup" class="hidden inline3" style="grid-template-columns:1fr 1fr">
+            <div><label>จำนวนกลุ่ม</label><select id="toGroups"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></div>
+            <div><label>ทีมต่อกลุ่ม</label><select id="toPer"><option>3</option><option selected>4</option></select></div>
+          </div>
+          <label>ด่าน</label><select id="toLevel"><option value="1">ด่าน 1 ดึงตัวร่วม เช่น 2x² + 6x</option><option value="2" selected>ด่าน 2 x² + bx + c</option><option value="3">ด่าน 3 ax² + bx + c (a ≠ 1)</option><option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option><option value="5">ด่าน 5 ผสมทุกแบบ</option></select>
+          <div class="inline3">
+            <div><label>เวลาต่อนัด</label><select id="toMin"><option value="2">2 นาที</option><option value="3" selected>3 นาที</option><option value="5">5 นาที</option><option value="7">7 นาที</option></select></div>
+            <div><label>คนต่อทีม</label><select id="toSize"><option value="1">1 คน</option><option value="2" selected>2 คน</option><option value="3">3 คน</option><option value="4">4 คน</option></select></div>
+            <div><label>พักระหว่างนัด</label><select id="toBreak"><option value="20">20 วินาที</option><option value="30" selected>30 วินาที</option><option value="60">1 นาที</option></select></div>
+          </div>
+          <p id="toSummary" class="muted"></p>
+          <button id="btnTourCreate" class="btn primary big" style="width:100%">สร้างทัวร์นาเมนต์และเปิดหน้าผู้จัด</button>
+          <p class="muted" style="font-size:.9rem">หน้าผู้จัดเป็นตัวควบคุมการแข่งขัน ต้องเปิดค้างไว้จนจบทัวร์นาเมนต์</p>
+        </div>
+        <div class="card"><h2>ทัวร์นาเมนต์ล่าสุด</h2><div id="tourList"></div></div>
+      </div>
+    </section>
+
     <section id="tab-reports" class="hidden">
       <div class="card" style="margin-bottom:14px"><h2>ผลรวมตามด่าน (ทุกรอบ)</h2><div id="repLevels"></div></div>
+      <div id="repTours"></div>
       <div id="repList"></div>
     </section>
   </div>
@@ -132,6 +162,7 @@ else fb.onUser((u) => {
   fb.on(me('classes'), (v) => { T.classes = v || {}; drawClasses(); });
   fb.on(me('bank'), (v) => { T.bank = v || {}; drawBank(); });
   fb.on(me('rooms'), (v) => { T.rooms = v || {}; drawRooms(); });
+  fb.on(me('tours'), (v) => { T.tours = v || {}; drawTours(); });
   fb.on(`results/${u.uid}`, (v) => { T.results = v || {}; drawReports(); });
 });
 $('#btnLogin').onclick = async () => { try { await fb.login($('#em').value.trim(), $('#pw').value); } catch (e) { toast('เข้าสู่ระบบไม่สำเร็จ: ' + e.message, 'bad'); } };
@@ -139,7 +170,7 @@ $('#btnReg').onclick = async () => { try { await fb.register($('#em').value.trim
 $('#btnOut').onclick = () => fb.logout();
 $$('.tabs button').forEach((b) => b.onclick = () => {
   $$('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-  ['rooms', 'classes', 'bank', 'reports'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+  ['rooms', 'classes', 'bank', 'tours', 'reports'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
 });
 
 // ---------- ห้องเรียนและรายชื่อ ----------
@@ -148,6 +179,7 @@ function drawClasses() {
   $('#classList').innerHTML = entries.map(([id, c]) => `<div class="list-item"><button class="btn small ${T.cur === id ? 'primary' : ''}" data-c="${id}">${esc(c.name)}</button><span class="muted grow">${Object.keys(c.students || {}).length} คน</span><button class="btn small danger" data-del="${id}">ลบ</button></div>`).join('') || '<p class="muted">ยังไม่มีห้องเรียน</p>';
   $$('#classList [data-c]').forEach((b) => b.onclick = () => { T.cur = b.dataset.c; drawClasses(); });
   $$('#classList [data-del]').forEach((b) => b.onclick = () => { if (confirm('ลบห้องเรียนนี้และรายชื่อทั้งหมด?')) { fb.remove(me('classes/' + b.dataset.del)); if (T.cur === b.dataset.del) T.cur = null; } });
+  $('#toClass').innerHTML = entries.map(([id, c]) => `<option value="${id}">${esc(c.name)} (${Object.keys(c.students || {}).length} คน)</option>`).join('') || '<option value="">— เพิ่มรายชื่อนักเรียนก่อน —</option>';
   $('#rClass').innerHTML = entries.map(([id, c]) => `<option value="${id}">${esc(c.name)} (${Object.keys(c.students || {}).length} คน)</option>`).join('') || '<option value="">— เพิ่มรายชื่อนักเรียนก่อน —</option>';
   const c = T.classes[T.cur];
   $('#cBody').classList.toggle('hidden', !c);
@@ -223,7 +255,9 @@ function drawBank() {
 
 // ---------- รายงาน ----------
 function drawReports() {
-  const list = Object.entries(T.results).sort((a, b) => b[1].at - a[1].at);
+  const all = Object.entries(T.results).sort((a, b) => b[1].at - a[1].at);
+  const list = all.filter(([, r]) => r.type !== 'tournament');
+  const tours = all.filter(([, r]) => r.type === 'tournament');
   const agg = {};
   list.forEach(([, r]) => Object.entries(r.stats || {}).forEach(([lv, s]) => {
     agg[lv] = agg[lv] || { ok: 0, wrong: 0, errs: {} };
@@ -235,6 +269,12 @@ function drawReports() {
     return `<tr><td>${esc(E.LEVELS[lv]?.name || lv)}</td><td>${a.ok}</td><td>${a.wrong}</td><td>${n ? Math.round((a.ok / n) * 100) : 0}%</td><td>${top ? esc(ERR[top[0]] || top[0]) + ` (${top[1]} ครั้ง)` : '-'}</td></tr>`;
   }).join('');
   $('#repLevels').innerHTML = lvRows ? `<table><tr><th>ด่าน</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>ถูก (%)</th><th>ผิดบ่อยที่สุด</th></tr>${lvRows}</table>` : '<p class="muted">ยังไม่มีผลการเล่น</p>';
+  $('#repTours').innerHTML = tours.length ? `<h2 style="color:#ffd43b">🏆 ทัวร์นาเมนต์</h2>` + tours.map(([, r]) => `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.name)} · ${esc(r.className)} · แชมป์ ${esc(r.champion)}</summary>
+      <div style="margin:10px 0"><span class="stat">รูปแบบ <b>${r.format === 'league' ? 'ลีก' : 'แบ่งกลุ่ม+น็อกเอาต์'}</b></span><span class="stat">🏆 แชมป์ <b>${esc(r.champion)}</b></span><span class="stat">🥈 รองแชมป์ <b>${esc(r.runnerUp || '-')}</b></span></div>
+      ${(r.table || []).length ? `<table><tr><th>#</th><th>ทีม</th><th>แข่ง</th><th>ชนะ</th><th>เสมอ</th><th>แพ้</th><th>ได้</th><th>เสีย</th><th>แต้ม</th></tr>${r.table.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.team)}</td><td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.F}</td><td>${x.A}</td><td><b>${x.Pts}</b></td></tr>`).join('')}</table>` : ''}
+      <table style="margin-top:10px"><tr><th>ทีม</th><th>สมาชิก</th></tr>${Object.values(r.teams || {}).map((t) => `<tr><td>${esc(t.name)}</td><td>${(t.members || []).map(esc).join(', ') || '🤖 เชฟบอท'}</td></tr>`).join('')}</table>
+      ${(r.rounds || []).map((rd) => `<h3 style="margin:12px 0 4px">${esc(rd.name)}</h3><table>${(rd.matches || []).map((x) => `<tr><td>${esc(x.a)}</td><td class="mitr">${x.sa} : ${x.sb}</td><td>${esc(x.b)}</td><td>${x.winner ? '🏅 ' + esc(x.winner) : 'เสมอ'}${x.tb ? ` (${esc(x.tb)})` : ''}</td></tr>`).join('')}</table>`).join('')}
+    </details>`).join('') : '';
   $('#repList').innerHTML = list.map(([, r]) => {
     const teams = Object.values(r.teams || {}).sort((a, b) => b.score - a.score);
     const stu = Object.values(r.students || {}).sort((a, b) => a.team.localeCompare(b.team, 'th') || a.name.localeCompare(b.name, 'th'));
@@ -246,6 +286,43 @@ function drawReports() {
       ${stu.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.team)}</td><td>${s.served}</td><td>${s.kind}</td><td>${s.check}</td><td>${s.praise}</td></tr>`).join('')}</table>
     </details>`;
   }).join('');
+}
+
+// ---------- ทัวร์นาเมนต์ ----------
+$('#toTeams').innerHTML = Array.from({ length: 19 }, (_, i) => `<option ${i + 2 === 6 ? 'selected' : ''}>${i + 2}</option>`).join('');
+function toSummary() {
+  const fmt = $('#toFormat').value, min = +$('#toMin').value, brk = +$('#toBreak').value / 60;
+  $('#toLeague').classList.toggle('hidden', fmt !== 'league'); $('#toCup').classList.toggle('hidden', fmt !== 'cup');
+  if (fmt === 'league') {
+    const n = +$('#toTeams').value, rounds = n % 2 ? n : n - 1;
+    $('#toSummary').textContent = `${n} ทีม แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีทีมพักนัดละ 1 ทีม)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + brk))} นาที`;
+  } else {
+    const g = +$('#toGroups').value, per = +$('#toPer').value, ko = Math.log2(g * 2);
+    $('#toSummary').textContent = `${g * per} ทีม: รอบแบ่งกลุ่ม 3 นัด (นัดละ ${g * Math.floor(per / 2)} คู่พร้อมกัน) แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง ใช้เวลาประมาณ ${Math.round((3 + ko) * (min + brk))} นาที`;
+  }
+}
+['#toFormat', '#toTeams', '#toGroups', '#toPer', '#toMin', '#toBreak'].forEach((x) => $(x).addEventListener('change', toSummary));
+toSummary();
+$('#btnTourCreate').onclick = async () => {
+  const name = $('#toName').value.trim(); if (!name) return toast('ตั้งชื่อรายการก่อน', 'bad');
+  const cls = T.classes[$('#toClass').value];
+  if (!cls || !Object.keys(cls.students || {}).length) return toast('เลือกห้องเรียนที่มีรายชื่อนักเรียนก่อน', 'bad');
+  const win = window.open('', '_blank');
+  let code;
+  for (let i = 0; i < 30 && !code; i++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!(await fb.get(`rooms/${c}/meta`)) && !(await fb.get(`tournaments/${c}/meta`))) code = c; }
+  if (!code) { win?.close(); return toast('สร้างรหัสไม่สำเร็จ ลองใหม่', 'bad'); }
+  const fmt = $('#toFormat').value;
+  const meta = { owner: T.uid, ownerKind: 'teacher', organizerName: 'ครู', name, className: cls.name, format: fmt, level: +$('#toLevel').value, minutes: +$('#toMin').value, teamSize: +$('#toSize').value, breakSec: +$('#toBreak').value, status: 'register', paused: false, createdAt: fb.now() };
+  if (fmt === 'league') meta.numTeams = +$('#toTeams').value; else { meta.groups = +$('#toGroups').value; meta.perGroup = +$('#toPer').value; meta.numTeams = meta.groups * meta.perGroup; }
+  await fb.set(`tournaments/${code}/meta`, meta);
+  await fb.set(`tournaments/${code}/roster`, cls.students);
+  await fb.set(me('tours/' + code), { createdAt: meta.createdAt, name, className: cls.name, format: fmt });
+  const url = `tournament.html?t=${code}`;
+  if (win) win.location.href = url; else location.href = url;
+};
+function drawTours() {
+  const list = Object.entries(T.tours || {}).sort((a, b) => b[1].createdAt - a[1].createdAt).slice(0, 12);
+  $('#tourList').innerHTML = list.map(([code, r]) => `<div class="list-item"><b class="mitr">${code}</b><span class="grow">${esc(r.name)} · ${esc(r.className)}<br><span class="muted" style="font-size:.85rem">${r.format === 'league' ? 'ลีก' : 'แบ่งกลุ่ม+น็อกเอาต์'} · ${new Date(r.createdAt).toLocaleString('th-TH')}</span></span><a class="btn small blue" href="tournament.html?t=${code}" target="_blank">เปิดหน้าผู้จัด</a></div>`).join('') || '<p class="muted">ยังไม่มีทัวร์นาเมนต์</p>';
 }
 </script>
 </body>
