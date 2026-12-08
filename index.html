@@ -220,7 +220,7 @@ function openCreate(mode) {
   $('#cName').value = savedName();
   $('#createTitle').textContent = mode === 'practice' ? '🤖 ฝึกกับบอท' : '👫 สร้างห้องเล่นกับเพื่อน';
   $('#createNote').textContent = mode === 'practice'
-    ? 'เล่นคนเดียวกับเชฟบอท หน้าที่จะสลับทุกจาน ได้ฝึกครบทุกหน้าที่ (ผลการฝึกไม่บันทึกเข้ารายงานครู)'
+    ? 'เล่นคนเดียวกับเชฟบอท บอทช่วยลากอาหารด้วย และสลับกันเป็นคนเสิร์ฟทุกจาน (ผลการฝึกไม่บันทึกเข้ารายงานครู)'
     : 'ได้รหัสห้องแล้วส่งให้เพื่อน ทีมไหนคนไม่ครบ ระบบจะใส่เชฟบอทให้ (ผลการเล่นไม่บันทึกเข้ารายงานครู)';
   $('#btnCreate').textContent = mode === 'practice' ? '▶ เริ่มฝึก' : 'สร้างห้อง';
   step('stepCreate');
@@ -384,7 +384,7 @@ function renderGame() {
   const R = S.room, T = team(); if (!T?.order) return;
   const o = T.order;
   const role = roleOf(T, S.sid);
-  if (role !== S.role) { S.role = role; S.selected = null; S.kitchen.setView(role === 'pantry' ? 'pantry' : role === 'helper' ? 'all' : 'tray'); markView(); }
+  if (role !== S.role) { S.role = role; S.selected = null; S.kitchen.setView(role === 'serve' ? 'tray' : 'all'); markView(); }
   if (S.selected && !o.pantry[S.selected]) S.selected = null;
   S.kitchen.setState({ order: o, headers: T.headers, selected: S.selected });
 
@@ -510,14 +510,11 @@ function renderEnd() {
 // ---------- การเคลื่อนย้ายวัตถุดิบ ----------
 function canDrag(id) {
   const T = team(); if (!T || locked()) return false;
-  const loc = T.order.pantry[id]?.loc || 'pantry';
-  if (S.role === 'pantry') return loc === 'pantry' || loc === 'counter';
-  if (S.role === 'tray') return loc === 'counter' || loc.startsWith('cell:');
-  return false;
+  return !!T.order.pantry[id]; // ทุกคนในทีมลากอาหารได้
 }
 function move(id, loc) {
   const T = team(); const P = T.order.pantry;
-  const ups = { [`order/pantry/${id}/loc`]: loc, checkedBy: null };
+  const ups = { [`order/pantry/${id}/loc`]: loc, checkedBy: null, [`order/movers/${S.sid}`]: true };
   if (loc.startsWith('cell:')) {
     const occ = Object.keys(P).find((k) => k !== id && P[k].loc === loc);
     if (occ) ups[`order/pantry/${occ}/loc`] = P[id].loc?.startsWith('cell:') ? P[id].loc : 'counter';
@@ -533,43 +530,35 @@ function move(id, loc) {
 function onDrop(id, zone) {
   if (!canDrag(id)) return;
   const loc = team().order.pantry[id].loc || 'pantry';
-  if (S.role === 'pantry') {
-    if (zone === 'counter' && loc === 'pantry') return move(id, 'counter');
-    if (zone === 'pantry' && loc === 'counter') return move(id, 'pantry');
-    if (zone.startsWith('cell:')) toast('คนจัดถาดเป็นคนวางลงถาดนะ ส่งไปที่ช่องส่งของก่อน');
+  // ลำดับ: รางสไลด์ → ช่องส่งของ → ถาด (ย้อนกลับได้ทีละขั้น)
+  if (loc === 'pantry') {
+    if (zone === 'counter') return move(id, 'counter');
+    if (zone.startsWith('cell:')) toast('ส่งไปที่ช่องส่งของก่อน แล้วค่อยลากลงถาดนะ');
     return renderGame();
   }
-  if (S.role === 'tray') {
-    if (zone.startsWith('cell:') && zone !== loc) return move(id, zone);
-    if (zone === 'counter' && loc !== 'counter') return move(id, 'counter');
-    if (zone === 'pantry') toast('คนหาวัตถุดิบเป็นคนเก็บของกลับชั้นนะ วางไว้ที่ช่องส่งของได้');
-    return renderGame();
-  }
+  if (zone.startsWith('cell:') && zone !== loc) return move(id, zone);
+  if (zone === 'counter' && loc !== 'counter') return move(id, 'counter');
+  if (zone === 'pantry' && loc === 'counter') return move(id, 'pantry');
+  if (zone === 'pantry') toast('เอาออกจากถาดไปไว้ที่ช่องส่งของก่อนนะ');
+  return renderGame();
 }
 function onTapPiece(id) {
   if (locked()) return;
   const T = team(); const loc = T.order.pantry[id]?.loc || 'pantry';
-  if (S.role === 'pantry') {
-    if (loc === 'pantry') return move(id, 'counter');
-    if (loc === 'counter') return move(id, 'pantry');
-    return toast('ชิ้นนี้อยู่ในถาดแล้ว คนจัดถาดเป็นคนดูแล');
-  }
-  if (S.role === 'tray') {
-    if (loc === 'pantry') return toast('ชิ้นนี้ยังอยู่บนรางสไลด์ ขอให้คนหาวัตถุดิบส่งมาก่อนนะ');
-    S.selected = S.selected === id ? null : id;
-    renderGame();
-    if (S.selected) toast('แตะช่องในถาดที่ต้องการวาง (หรือแตะช่องส่งของเพื่อเอาออก)');
-    return;
-  }
-  toast(ROLE_INFO[S.role].tip);
+  if (loc === 'pantry') return move(id, 'counter'); // แตะของบนรางสไลด์ = ส่งไปช่องส่งของ
+  S.selected = S.selected === id ? null : id;
+  renderGame();
+  if (S.selected) toast('แตะช่องในถาดที่ต้องการวาง (หรือแตะช่องส่งของ / รางสไลด์เพื่อเอาออก)');
 }
 function onTapZone(zone) {
-  if (S.role !== 'tray' || !S.selected || locked()) return;
-  if (zone.startsWith('cell:') || zone === 'counter') move(S.selected, zone);
+  if (!S.selected || locked()) return;
+  const loc = team()?.order.pantry[S.selected]?.loc;
+  if (zone.startsWith('cell:') || zone === 'counter') return move(S.selected, zone);
+  if (zone === 'pantry' && loc === 'counter') return move(S.selected, 'pantry');
 }
 function onTapHeader(key) {
   if (locked()) return;
-  if (S.role !== 'serve') return toast('คนตรวจและเสิร์ฟเป็นคนเขียนป้ายขอบถาด ช่วยกันบอกได้นะ');
+  if (S.role !== 'serve') return toast('คนเสิร์ฟเป็นคนเขียนป้ายขอบถาด ช่วยกันบอกได้นะ');
   S.kpKey = key; S.kpVal = (team().headers?.[key] || '').replace(/−/g, '-');
   $('#kpTitle').textContent = key[0] === 'r' ? `ป้ายขอบซ้าย แถวที่ ${+key[1] + 1}` : `ป้ายขอบบน คอลัมน์ที่ ${+key[1] + 1}`;
   drawKp(); $('#kp').classList.remove('hidden');

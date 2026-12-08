@@ -82,7 +82,8 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
       inc(base + 'score', pts);
       if (o.gift && getRoom().teams[o.gift.from]) inc(`teams/${o.gift.from}/score`, 5);
       if (T.checkedBy && !isBot(T.checkedBy)) inc(`stars/${T.checkedBy}/check`);
-      (T.seats || []).forEach((s) => { if (!isBot(s) && roleOf(T, s) === 'pantry') inc(`stars/${s}/kind`); });
+      // ดาวน้ำใจให้ทุกคนที่ช่วยลากอาหารในจานนี้
+      Object.keys(o.movers || {}).forEach((s) => { if (!isBot(s) && (T.seats || []).includes(s)) inc(`stars/${s}/kind`); });
       const { order, giftKey } = makeOrder(getRoom().meta.level, T);
       if (giftKey) ups[base + `giftQueue/${giftKey}`] = null;
       Object.assign(ups, {
@@ -132,21 +133,25 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
     if (filled && hdone && !T.checkedBy) S.readySince[tid] = S.readySince[tid] || now; else S.readySince[tid] = 0;
     const humanChecker = (T.seats || []).some((s) => !isBot(s) && roleOf(T, s) !== 'serve');
     let checkerDone = false;
+    const hasHuman = (T.seats || []).some((s) => !isBot(s));
+    const used = new Set();
     (T.seats || []).filter(isBot).forEach((sid) => {
       const role = roleOf(T, sid);
-      if (Math.random() < 0.35) return;
-      if (role === 'pantry') {
-        const id = Object.keys(P).find((k) => P[k].cell && (P[k].loc || 'pantry') === 'pantry');
-        if (id) ups[base + `order/pantry/${id}/loc`] = 'counter';
-      } else if (role === 'tray') {
-        const id = Object.keys(P).find((k) => P[k].cell && P[k].loc === 'counter');
-        if (id) {
-          const target = 'cell:' + P[id].cell;
-          const occ = Object.keys(P).find((k) => k !== id && P[k].loc === target);
-          if (occ) ups[base + `order/pantry/${occ}/loc`] = 'counter';
-          ups[base + `order/pantry/${id}/loc`] = target;
-        }
-      } else if (role === 'serve') {
+      if (Math.random() < (hasHuman ? 0.55 : 0.35)) return;
+      // บอททุกตัวช่วยลากอาหาร (ช้ากว่าคนเล็กน้อย เพื่อให้นักเรียนได้ลงมือเอง)
+      const onCounter = Object.keys(P).filter((k) => P[k].cell && P[k].loc === 'counter' && !used.has(k));
+      const onBelt = Object.keys(P).filter((k) => P[k].cell && (P[k].loc || 'pantry') === 'pantry' && !used.has(k));
+      if (onCounter.length) {
+        const id = onCounter[Math.floor(Math.random() * onCounter.length)]; used.add(id);
+        const target = 'cell:' + P[id].cell;
+        const occ = Object.keys(P).find((k) => k !== id && P[k].loc === target);
+        if (occ && !used.has(occ)) { ups[base + `order/pantry/${occ}/loc`] = 'counter'; used.add(occ); }
+        ups[base + `order/pantry/${id}/loc`] = target;
+      } else if (onBelt.length) {
+        const id = onBelt[Math.floor(Math.random() * onBelt.length)]; used.add(id);
+        ups[base + `order/pantry/${id}/loc`] = 'counter';
+      }
+      if (role === 'serve') {
         if (filled && !hdone) ups[base + 'headers'] = E.solution(o);
         else if (T.checkedBy) ups[base + 'serveReq'] = { by: sid, at: now };
       }
