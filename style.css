@@ -161,3 +161,67 @@ details.rep summary { cursor: pointer; font-family: 'Mitr'; }
 .stat b { font-family: 'Mitr'; font-size: 1.2rem; }
 .inline3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .inline4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+/* =====================================================================
+   ธีม "สนามประลองครัว" — พื้นมืด แสงสปอตไลต์ ขอบทอง
+   ===================================================================== */
+:root { --arena: #140f22; --arena2: #1f1733; --gold: #fab005; --gold2: #ffd43b; --cream: #fffaf0; --paper-ink: #2b2a33; --paper-muted: #7a7486; }
+body {
+  color: #f8f0e3;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgba(255, 214, 102, .30), transparent 62%),
+    radial-gradient(ellipse 60% 40% at 12% 105%, rgba(255, 146, 43, .18), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 88% 105%, rgba(177, 151, 252, .18), transparent 60%),
+    var(--arena);
+  background-attachment: fixed;
+}
+.muted { color: #b9aed1; }
+.card, .sheet, .result, details.rep, .names button { color: var(--paper-ink); }
+.card .muted, .sheet .muted, .result .muted, details.rep .muted { color: var(--paper-muted); }
+.card { background: var(--cream); border: 2px solid rgba(250, 176, 5, .55); box-shadow: 0 0 0 4px rgba(250, 176, 5, .08), 0 14px 40px rgba(0, 0, 0, .45); }
+.title { background: linear-gradient(180deg, #fff3bf 0%, #ffd43b 45%, #f08c00 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 18px rgba(250, 176, 5, .35)); letter-spacing: .02em; }
+.hero { filter: drop-shadow(0 0 22px rgba(255, 212, 59, .55)); }
+.arena-badge { display: inline-block; font-family: 'Mitr'; font-size: .85rem; letter-spacing: .12em; color: var(--gold2); border: 1.5px solid rgba(250, 176, 5, .6); border-radius: 999px; padding: 3px 14px; margin-bottom: 6px; background: rgba(250, 176, 5, .08); }
+.btn.primary { background: linear-gradient(135deg, #e8590c, #fab005); }
+.btn.ghost { color: inherit; border-color: rgba(250, 176, 5, .45); }
+.screen > .btn.ghost, .screen .row > .btn.ghost { color: #f8f0e3; }
+input, select, textarea { color: var(--paper-ink); }
+
+/* หน้าเกมนักเรียน */
+.topbar { background: linear-gradient(180deg, #2a1f45, #1a1330); border-bottom: 2px solid var(--gold); box-shadow: 0 4px 18px rgba(0, 0, 0, .5); color: #f8f0e3; }
+.topbar .pill { background: rgba(255, 255, 255, .08); color: var(--gold2); box-shadow: none; border: 1px solid rgba(250, 176, 5, .35); }
+.timer { background: #0b0812; color: var(--gold2); border: 1.5px solid rgba(250, 176, 5, .6); text-shadow: 0 0 10px rgba(255, 212, 59, .7); letter-spacing: .05em; }
+.timer.warn { background: #2b0b0b; color: #ff8787; border-color: #ff6b6b; text-shadow: 0 0 10px rgba(255, 107, 107, .8); }
+.goalbar { background: rgba(255, 255, 255, .12); }
+.orderbar { background: repeating-linear-gradient(90deg, transparent 0 10px, rgba(0, 0, 0, .03) 10px 11px), var(--cream); color: var(--paper-ink); border: 2px dashed rgba(240, 140, 0, .7); box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
+.orderbar .menu { font-family: 'Mitr'; font-size: .95rem; color: #c2410c; }
+.orderbar .menu.sweet { color: #2b8a3e; }
+.orderbar .muted { color: var(--paper-muted); }
+.views button { background: rgba(31, 23, 51, .85); color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); border: 1px solid rgba(250, 176, 5, .35); }
+.views button.on { background: linear-gradient(135deg, #e8590c, #fab005); }
+.mate { background: rgba(20, 15, 34, .78); color: #f8f0e3; border: 1px solid rgba(255, 255, 255, .12); }
+.mate.me { background: rgba(250, 176, 5, .9); color: #2b1d00; }
+.rolebar { background: linear-gradient(0deg, #1a1330, #241a3d); border-top: 2px solid var(--gold); color: #f8f0e3; }
+.role .tip { color: #c9bfe0; }
+.hintbox { color: var(--paper-ink); }
+.lock { background: rgba(20, 15, 34, .72); color: #fff; }
+.lock .muted { color: #d0bfff; }
+.overlay { background: rgba(8, 5, 15, .7); }
+.sheet { background: var(--cream); border-top: 3px solid var(--gold); }
+.result { background: var(--cream); border: 3px solid var(--gold); box-shadow: 0 0 0 6px rgba(250, 176, 5, .15), 0 24px 70px rgba(0, 0, 0, .6); }
+
+/* จอหน้าห้อง */
+body.display { background: radial-gradient(ellipse 60% 40% at 50% -10%, rgba(255, 214, 102, .22), transparent 60%), #140f22; }
+.disp-head { background: linear-gradient(180deg, #2a1f45, #1a1330); border-bottom: 2px solid var(--gold); }
+.disp-timer { background: #0b0812; color: var(--gold2); border: 2px solid rgba(250, 176, 5, .6); text-shadow: 0 0 14px rgba(255, 212, 59, .75); }
+.disp-side { background: linear-gradient(180deg, rgba(42, 31, 69, .85), rgba(20, 15, 34, .9)); border-left: 2px solid rgba(250, 176, 5, .4); }
+.disp-side h3 { color: var(--gold2); }
+.lb .t { border: 1px solid rgba(255, 255, 255, .08); }
+.classgoal { border: 1px solid rgba(250, 176, 5, .35); }
+
+/* หลังบ้านครู */
+.tbar { background: linear-gradient(180deg, #2a1f45, #1a1330); border-bottom: 2px solid var(--gold); color: #f8f0e3; box-shadow: 0 4px 18px rgba(0, 0, 0, .5); }
+.tbar .muted { color: #c9bfe0; }
+.tabs button { background: rgba(255, 255, 255, .08); color: #f8f0e3; border: 1px solid rgba(250, 176, 5, .3); box-shadow: none; }
+.tabs button.on { background: linear-gradient(135deg, #e8590c, #fab005); color: #fff; }
+details.rep { background: var(--cream); border: 2px solid rgba(250, 176, 5, .45); }

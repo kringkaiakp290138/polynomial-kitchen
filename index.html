@@ -7,6 +7,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  .or { display: flex; align-items: center; gap: 10px; color: var(--muted); margin: 14px 0 10px; font-size: .9rem; }
+  .or::before, .or::after { content: ''; flex: 1; height: 1px; background: #e9ecef; }
+  .roomcode { font-family: 'Mitr'; font-size: 2.8rem; letter-spacing: .15em; color: #e8590c; line-height: 1.1; }
+  .sqr { background: #fff; padding: 8px; border-radius: 14px; border: 2px solid #ffe8cc; line-height: 0; display: inline-block; }
+  .sqr svg { width: 150px; height: 150px; }
+</style>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -18,14 +26,37 @@
 
 <!-- 1) เข้าห้อง -->
 <section id="scrJoin" class="screen">
+  <div class="arena-badge">🏟️ สนามประลองครัว</div>
   <div class="hero">🍱</div>
   <h1 class="title">ครัวพหุนาม</h1>
-  <p class="muted center" style="margin-top:4px">ช่วยกันจัดถาด แยกตัวประกอบให้ทันออเดอร์!</p>
+  <p class="muted center" style="margin-top:4px">ประลองฝีมือทำอาหารคาวหวาน แยกตัวประกอบให้ทันออเดอร์!</p>
   <div class="card join-card">
     <div id="stepCode">
-      <label for="inCode">รหัสห้องจากจอหน้าห้อง</label>
+      <label for="inCode">รหัสห้อง (จากจอหน้าห้องหรือจากเพื่อน)</label>
       <input id="inCode" class="code-input" inputmode="numeric" maxlength="5" placeholder="•••••" autocomplete="off">
       <button id="btnCode" class="btn primary big" style="width:100%;margin-top:12px">เข้าห้อง</button>
+      <div class="or">หรือ</div>
+      <button id="btnNewRoom" class="btn blue" style="width:100%">👫 สร้างห้องเล่นกับเพื่อน</button>
+      <button id="btnPractice" class="btn purple" style="width:100%;margin-top:8px">🤖 ฝึกกับบอท</button>
+    </div>
+    <div id="stepType" class="hidden">
+      <div class="row" style="margin-bottom:4px"><b class="grow mitr">ห้องของเพื่อน <span id="typeCode"></span></b><button class="btn small ghost" data-home>กลับ</button></div>
+      <label for="inName">ชื่อของคุณ</label>
+      <input id="inName" maxlength="20" placeholder="เช่น ต้นกล้า" autocomplete="off">
+      <button id="btnJoinTyped" class="btn primary big" style="width:100%;margin-top:12px">เข้าห้อง</button>
+    </div>
+    <div id="stepCreate" class="hidden">
+      <div class="row" style="margin-bottom:4px"><b id="createTitle" class="grow mitr"></b><button class="btn small ghost" data-home>กลับ</button></div>
+      <label for="cName">ชื่อของคุณ</label>
+      <input id="cName" maxlength="20" placeholder="เช่น ต้นกล้า" autocomplete="off">
+      <label for="cLevel">ด่าน</label>
+      <select id="cLevel"><option value="1">ด่าน 1 ดึงตัวร่วม</option><option value="2" selected>ด่าน 2 x² + bx + c</option><option value="3">ด่าน 3 ax² + bx + c</option><option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option><option value="5">ด่าน 5 ผสมทุกแบบ</option></select>
+      <div class="row" style="gap:8px;flex-wrap:nowrap">
+        <div class="grow"><label for="cMin">เวลา</label><select id="cMin"><option value="3">3 นาที</option><option value="5" selected>5 นาที</option><option value="7">7 นาที</option><option value="10">10 นาที</option></select></div>
+        <div class="grow"><label for="cSize">คนต่อทีม</label><select id="cSize"><option value="3">3 คน</option><option value="4">4 คน</option></select></div>
+      </div>
+      <p id="createNote" class="muted" style="font-size:.88rem;margin:10px 0 0"></p>
+      <button id="btnCreate" class="btn primary big" style="width:100%;margin-top:12px"></button>
     </div>
     <div id="stepName" class="hidden">
       <div class="row" style="margin-bottom:8px"><b class="grow mitr">แตะชื่อของตัวเอง</b><button id="btnBack" class="btn small ghost">เปลี่ยนห้อง</button></div>
@@ -39,11 +70,20 @@
 <section id="scrLobby" class="screen hidden">
   <div class="hero">👩‍🍳</div>
   <h2 class="center">สวัสดี <span id="lobbyName"></span></h2>
-  <p class="muted center">รอครูเริ่มเกมสักครู่นะ ระบบจะจัดทีมให้อัตโนมัติ</p>
+  <p id="lobbyMsg" class="muted center">รอครูเริ่มเกมสักครู่นะ ระบบจะจัดทีมให้อัตโนมัติ</p>
+  <div id="roomBox" class="card center hidden" style="width:min(94vw,440px);margin-bottom:12px">
+    <div class="muted">รหัสห้อง ให้เพื่อนใส่รหัสนี้ หรือสแกน QR code</div>
+    <div id="sCode" class="roomcode"></div>
+    <div id="sQr" class="sqr"></div>
+    <div id="sSet" class="muted" style="margin-top:8px;font-size:.92rem"></div>
+    <button id="btnSStart" class="btn ok big hidden" style="width:100%;margin-top:12px">▶ เริ่มเกม</button>
+    <p id="sHostNote" class="muted hidden" style="font-size:.85rem;margin:8px 0 0">เครื่องของคุณเป็นตัวควบคุมเกมและบอท อย่าปิดหน้านี้ระหว่างเล่นนะ</p>
+  </div>
   <div class="card" style="width:min(94vw,440px)">
     <b class="mitr">เพื่อนที่เข้าห้องแล้ว</b>
     <div id="lobbyList" class="chips" style="margin-top:8px"></div>
   </div>
+  <button class="btn ghost" data-leave style="margin-top:12px">ออกจากห้อง</button>
 </section>
 
 <!-- 3) หน้าเกม -->
@@ -58,7 +98,7 @@
   <div class="orderbar">
     <span class="ticket">🧾</span>
     <div class="grow">
-      <div><span class="muted" style="font-size:.85rem">ออเดอร์</span><span id="orderBadge"></span></div>
+      <div><span id="orderMenu" class="menu"></span><span id="orderBadge"></span></div>
       <div id="orderPoly" class="poly"></div>
     </div>
     <div class="ans" id="ansPreview"></div>
@@ -69,6 +109,7 @@
       <button data-v="all" title="ทั้งครัว">🏠</button>
       <button data-v="pantry" title="ชั้นวัตถุดิบ">🧺</button>
       <button data-v="tray" title="ถาด">🍱</button>
+      <button id="btnSpeed" title="ความเร็วรางสไลด์" style="font-size:.78rem;line-height:1.1;font-family:Mitr">⏩<br><span id="speedLbl">1x</span></button>
     </div>
     <div id="lock" class="lock hidden"></div>
   </div>
@@ -89,6 +130,10 @@
   <div class="hero">🏆</div>
   <h1 class="title">ปิดครัวแล้ว!</h1>
   <div id="endBody" class="card" style="width:min(94vw,480px);margin-top:10px"></div>
+  <div class="row" style="margin-top:14px;justify-content:center">
+    <button id="btnAgainS" class="btn primary hidden">🔁 เล่นอีกรอบ</button>
+    <button class="btn ghost" data-leave>กลับหน้าแรก</button>
+  </div>
 </section>
 
 <!-- ป๊อปอัปต่าง ๆ -->
@@ -137,10 +182,11 @@ import { fb, configured } from './fb.js';
 import * as E from './engine.js';
 import { ROLE_INFO, STICKERS, roleOf, hintHolderRole, isBot, $, $$, esc, toast, fmtClock, beep } from './common.js';
 import { createKitchen } from './kitchen3d.js';
+import { createHost } from './host.js';
 
 const S = { code: null, sid: null, name: '', room: null, tid: null, kitchen: null, selected: null, role: null, viewRole: null,
   lastResultAt: null, lastGiftAt: null, lastBotNote: null, seenEvents: new Set(), stickerFor: null, kpKey: null, kpVal: '',
-  giftPick: [], giftChoices: [], giftTo: null, unsub: null, firstSnap: true };
+  giftPick: [], giftChoices: [], giftTo: null, unsub: null, firstSnap: true, uid: null, host: null, autoStarted: false, createMode: null };
 const show = (id) => ['scrJoin', 'scrLobby', 'game', 'scrEnd'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
 const roomPath = (p = '') => `rooms/${S.code}${p ? '/' + p : ''}`;
 const teamPath = (p = '') => roomPath(`teams/${S.tid}${p ? '/' + p : ''}`);
@@ -152,9 +198,62 @@ const params = new URLSearchParams(location.search);
 if (params.get('room')) $('#inCode').value = params.get('room');
 $('#btnCode').onclick = enterCode;
 $('#inCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') enterCode(); });
-$('#btnBack').onclick = () => { $('#stepName').classList.add('hidden'); $('#stepCode').classList.remove('hidden'); };
+$('#btnBack').onclick = () => step('stepCode');
+$$('[data-home]').forEach((b) => b.onclick = () => step('stepCode'));
+const step = (id) => ['stepCode', 'stepName', 'stepType', 'stepCreate'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
+const savedName = () => localStorage.getItem('kitchen-name') || '';
 
-async function ensureAuth() { if (!window.__authed) { await fb.anon(); window.__authed = true; } }
+async function ensureAuth() {
+  if (!window.__authed) { const c = await fb.anon(); S.uid = c?.user?.uid || c?.uid || S.uid; window.__authed = true; }
+}
+if (configured) fb.onUser((u) => { if (u) S.uid = u.uid; });
+
+// ---------- ห้องที่นักเรียนสร้างเอง (เล่นกับเพื่อน / ฝึกกับบอท) ----------
+const isStudentRoom = (meta) => meta?.kind === 'friends' || meta?.kind === 'practice';
+$('#btnNewRoom').onclick = () => openCreate('friends');
+$('#btnPractice').onclick = () => openCreate('practice');
+function openCreate(mode) {
+  S.createMode = mode;
+  $('#cName').value = savedName();
+  $('#createTitle').textContent = mode === 'practice' ? '🤖 ฝึกกับบอท' : '👫 สร้างห้องเล่นกับเพื่อน';
+  $('#createNote').textContent = mode === 'practice'
+    ? 'เล่นคนเดียวกับเชฟบอท หน้าที่จะสลับทุกจาน ได้ฝึกครบทุกหน้าที่ (ผลการฝึกไม่บันทึกเข้ารายงานครู)'
+    : 'ได้รหัสห้องแล้วส่งให้เพื่อน ทีมไหนคนไม่ครบ ระบบจะใส่เชฟบอทให้ (ผลการเล่นไม่บันทึกเข้ารายงานครู)';
+  $('#btnCreate').textContent = mode === 'practice' ? '▶ เริ่มฝึก' : 'สร้างห้อง';
+  step('stepCreate');
+}
+$('#btnCreate').onclick = async () => {
+  const name = $('#cName').value.trim();
+  if (!name) return toast('พิมพ์ชื่อของคุณก่อนนะ', 'bad');
+  $('#btnCreate').disabled = true;
+  try {
+    await ensureAuth();
+    let code;
+    for (let i = 0; i < 20 && !code; i++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!(await fb.get(`rooms/${c}/meta`))) code = c; }
+    if (!code) throw new Error('สร้างรหัสห้องไม่สำเร็จ ลองใหม่');
+    const practice = S.createMode === 'practice';
+    await fb.set(`rooms/${code}/meta`, {
+      owner: S.uid, kind: practice ? 'practice' : 'friends', createdAt: fb.now(), level: +$('#cLevel').value, minutes: +$('#cMin').value,
+      teamSize: +$('#cSize').value, goalSet: 0, bankMode: 'off', className: practice ? 'ฝึกกับบอท' : `ห้องของ${name}`, creatorName: name, status: 'lobby',
+    });
+    S.code = code;
+    await joinAs('p' + S.uid, name);
+  } catch (e) { console.error(e); toast('สร้างห้องไม่สำเร็จ: ' + e.message, 'bad'); }
+  $('#btnCreate').disabled = false;
+};
+$('#btnJoinTyped').onclick = () => {
+  const name = $('#inName').value.trim();
+  if (!name) return toast('พิมพ์ชื่อของคุณก่อนนะ', 'bad');
+  joinAs('p' + S.uid, name);
+};
+$('#inName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnJoinTyped').click(); });
+$('#btnSStart').onclick = async () => { const err = await S.host?.start(); if (err) toast(err, 'bad'); else beep('gift'); };
+$('#btnAgainS').onclick = () => { S.autoStarted = false; S.host?.reset(); };
+$$('[data-leave]').forEach((b) => b.onclick = async () => {
+  try { if (S.code && S.sid) await fb.update(roomPath(`players/${S.sid}`), { online: false }); } catch (e) { /* ไม่เป็นไร */ }
+  localStorage.removeItem('kitchen-session');
+  location.href = location.pathname;
+});
 
 async function enterCode() {
   const code = $('#inCode').value.trim();
@@ -164,6 +263,10 @@ async function enterCode() {
     const meta = await fb.get(`rooms/${code}/meta`);
     if (!meta) return toast('ไม่พบห้องนี้ ลองตรวจรหัสอีกครั้ง', 'bad');
     S.code = code;
+    if (isStudentRoom(meta)) {
+      $('#typeCode').textContent = code; $('#inName').value = savedName();
+      return step('stepType');
+    }
     const [roster, players] = await Promise.all([fb.get(roomPath('roster')), fb.get(roomPath('players'))]);
     const box = $('#names'); box.innerHTML = '';
     Object.entries(roster || {}).sort((a, b) => (a[1].no || 0) - (b[1].no || 0) || a[1].name.localeCompare(b[1].name, 'th')).forEach(([sid, st]) => {
@@ -175,13 +278,17 @@ async function enterCode() {
       box.appendChild(b);
     });
     if (!roster) box.innerHTML = '<p class="muted">ครูยังไม่ได้ใส่รายชื่อนักเรียน</p>';
-    $('#stepCode').classList.add('hidden'); $('#stepName').classList.remove('hidden');
+    step('stepName');
   } catch (e) { console.error(e); toast('เชื่อมต่อไม่ได้: ' + e.message, 'bad'); }
 }
 
 async function pickName(sid, name, taken) {
   if (taken && !confirm(`ชื่อ ${name} มีคนใช้อยู่ ถ้าเป็นชื่อของเราจริง กดตกลงเพื่อเข้าแทน`)) return;
+  joinAs(sid, name);
+}
+async function joinAs(sid, name) {
   S.sid = sid; S.name = name;
+  localStorage.setItem('kitchen-name', name);
   await fb.update(roomPath(`players/${sid}`), { name, online: true, at: fb.now() });
   fb.onDisconnectSet(roomPath(`players/${sid}/online`), false);
   localStorage.setItem('kitchen-session', JSON.stringify({ code: S.code, sid, name }));
@@ -209,13 +316,43 @@ function subscribe() {
   S.unsub = fb.on(roomPath(), (room) => { S.room = room; render(); });
   setInterval(tick, 250);
 }
+// เครื่องของคนสร้างห้อง (นักเรียน) ทำหน้าที่ควบคุมเกมแทนจอหน้าห้อง
+function ensureHost(R) {
+  if (S.host || !isStudentRoom(R.meta) || !S.uid || R.meta.owner !== S.uid) return;
+  S.host = createHost({ code: S.code, getRoom: () => S.room, saveResults: false });
+  S.host.run();
+}
+const isOwner = () => !!S.host;
+function renderStudentLobby(R) {
+  const m = R.meta, mine = isOwner();
+  $('#roomBox').classList.toggle('hidden', !isStudentRoom(m));
+  if (!isStudentRoom(m)) { $('#lobbyMsg').textContent = 'รอครูเริ่มเกมสักครู่นะ ระบบจะจัดทีมให้อัตโนมัติ'; return; }
+  $('#lobbyMsg').textContent = m.kind === 'practice' ? 'กำลังเตรียมครัวฝึก…' : mine ? 'รอเพื่อนเข้าห้อง แล้วกดเริ่มเกม' : `รอ ${m.creatorName || 'คนสร้างห้อง'} เริ่มเกมสักครู่นะ`;
+  $('#sCode').textContent = S.code;
+  const url = new URL(location.pathname, location.href); url.search = '?room=' + S.code;
+  if ($('#sQr').dataset.url !== url.href && window.qrcode) {
+    const qr = window.qrcode(0, 'M'); qr.addData(url.href); qr.make();
+    $('#sQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#sQr').dataset.url = url.href;
+  }
+  $('#sSet').textContent = `${E.LEVELS[m.level]?.name || ''} · ${m.minutes} นาที · ทีมละ ${m.teamSize} คน`;
+  $('#btnSStart').classList.toggle('hidden', !mine || m.kind === 'practice');
+  $('#sHostNote').classList.toggle('hidden', !mine);
+  // โหมดฝึกกับบอท: เริ่มทันทีเมื่อเข้าห้องเรียบร้อย
+  if (mine && m.kind === 'practice' && !S.autoStarted && R.players?.[S.sid]?.online) {
+    S.autoStarted = true;
+    S.host.start().then((err) => { if (err) { S.autoStarted = false; toast(err, 'bad'); } });
+  }
+}
 
 // ---------- วาดหน้าจอ ----------
 function render() {
   const R = S.room; if (!R) return;
   const st = R.meta?.status;
+  ensureHost(R);
+  if (st !== 'ended' && S.sid) localStorage.setItem('kitchen-session', JSON.stringify({ code: S.code, sid: S.sid, name: S.name }));
   if (st === 'lobby' || !st) {
     show('scrLobby'); $('#lobbyName').textContent = S.name;
+    renderStudentLobby(R);
     $('#lobbyList').innerHTML = Object.values(R.players || {}).filter((p) => p.online).map((p) => `<button>${esc(p.name)}</button>`).join('');
     S.tid = null; return;
   }
@@ -230,6 +367,7 @@ function render() {
     S.kitchen.on('tapPiece', onTapPiece);
     S.kitchen.on('tapZone', onTapZone);
     S.kitchen.on('tapHeader', onTapHeader);
+    applySpeed(false);
   }
   renderGame();
 }
@@ -252,6 +390,8 @@ function renderGame() {
   const total = Object.values(R.teams).reduce((s, t) => s + (t.served || 0), 0);
   $('#goalFill').style.width = Math.min(100, (total / (R.meta.classGoal || 1)) * 100) + '%';
   $('#orderPoly').textContent = E.fmtPoly(o.target);
+  $('#orderMenu').textContent = `${o.menuType === 'savory' ? '🍲 ของคาว' : '🍮 ของหวาน'} · ${o.menu || 'ออเดอร์'}`;
+  $('#orderMenu').classList.toggle('sweet', o.menuType !== 'savory');
   $('#orderBadge').innerHTML = (o.gift ? `<span class="badge">🎁 ของขวัญจาก${esc(o.gift.fromName)}</span>` : '') + (o.kind === 'square' ? '<span class="badge gold">จานพิเศษ</span>' : '');
   const h = T.headers || {};
   const rows = []; const cols = [];
@@ -360,6 +500,8 @@ function renderEnd() {
     ${A.topTeam ? `<h3 style="margin-top:14px">รางวัลของห้อง</h3><p>🏆 ทีมเสิร์ฟเยอะสุด: ${esc(A.topTeam)}</p>` : ''}
     ${A.kind ? `<p>⭐ นักน้ำใจ: ${esc(A.kind)}</p>` : ''}${A.check ? `<p>✅ นักตรวจเป๊ะ: ${esc(A.check)}</p>` : ''}${A.praise ? `<p>💬 ขวัญใจเพื่อน: ${esc(A.praise)}</p>` : ''}`;
   localStorage.removeItem('kitchen-session');
+  $('#btnAgainS').classList.toggle('hidden', !isOwner());
+  $('#btnAgainS').textContent = R.meta.kind === 'practice' ? '🔁 ฝึกอีกรอบ' : '🔁 เล่นอีกรอบ';
 }
 
 // ---------- การเคลื่อนย้ายวัตถุดิบ ----------
@@ -410,7 +552,7 @@ function onTapPiece(id) {
     return toast('ชิ้นนี้อยู่ในถาดแล้ว คนจัดถาดเป็นคนดูแล');
   }
   if (S.role === 'tray') {
-    if (loc === 'pantry') return toast('ชิ้นนี้ยังอยู่บนชั้น ขอให้คนหาวัตถุดิบส่งมาก่อนนะ');
+    if (loc === 'pantry') return toast('ชิ้นนี้ยังอยู่บนรางสไลด์ ขอให้คนหาวัตถุดิบส่งมาก่อนนะ');
     S.selected = S.selected === id ? null : id;
     renderGame();
     if (S.selected) toast('แตะช่องในถาดที่ต้องการวาง (หรือแตะช่องส่งของเพื่อเอาออก)');
@@ -448,8 +590,19 @@ $$('#kp .keypad button').forEach((b) => b.onclick = () => {
 $$('[data-close]').forEach((b) => b.onclick = () => b.closest('.overlay').classList.add('hidden'));
 
 // ---------- ปุ่มต่าง ๆ ----------
-$$('.views button').forEach((b) => b.onclick = () => { S.kitchen?.setView(b.dataset.v); markView(); });
-function markView() { const v = S.kitchen?.getView(); $$('.views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+$$('.views button[data-v]').forEach((b) => b.onclick = () => { S.kitchen?.setView(b.dataset.v); markView(); });
+// ความเร็วรางสไลด์ (ปรับเฉพาะเครื่องตัวเอง และจำไว้ครั้งต่อไป)
+const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
+const SPEED_NAME = { 0.5: 'ช้ามาก', 0.75: 'ช้า', 1: 'ปกติ', 1.5: 'เร็ว', 2: 'เร็วมาก' };
+let speed = Number(localStorage.getItem('kitchen-belt-speed')) || 1;
+if (!SPEEDS.includes(speed)) speed = 1;
+function applySpeed(show) {
+  S.kitchen?.setBeltSpeed(speed); $('#speedLbl').textContent = speed + 'x';
+  if (show) toast(`⏩ ความเร็วรางสไลด์: ${SPEED_NAME[speed]} (${speed}x)`);
+}
+$('#speedLbl').textContent = speed + 'x';
+$('#btnSpeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; localStorage.setItem('kitchen-belt-speed', speed); applySpeed(true); };
+function markView() { const v = S.kitchen?.getView(); $$('.views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
 
 $('#btnHint').onclick = async () => {
   const res = await fb.tx(teamPath('hint'), (h) => { h = h || { left: 3, idx: 0 }; if (h.left <= 0 || h.idx >= 3) return; h.left -= 1; h.idx += 1; return h; });

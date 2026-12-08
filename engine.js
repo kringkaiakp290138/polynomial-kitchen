@@ -11,6 +11,17 @@ export const LEVELS = {
 };
 
 const MINUS = '−';
+
+// ---------- ชื่อเมนูคาวหวาน ----------
+// พจน์บวกทั้งหมด = ของหวาน · มีพจน์ลบ = ของคาว
+export const MENUS = {
+  sweet: ['ข้าวเหนียวมะม่วง', 'บัวลอยไข่หวาน', 'ทับทิมกรอบ', 'ลอดช่องน้ำกะทิ', 'ขนมชั้นใบเตย', 'ทองหยิบฝอยทอง', 'กล้วยบวชชี', 'ขนมครกใบเตย', 'สังขยาฟักทอง', 'ลูกชุบผลไม้'],
+  savory: ['ต้มยำกุ้ง', 'ผัดไทยกุ้งสด', 'แกงเขียวหวานไก่', 'ข้าวมันไก่', 'ส้มตำไทย', 'ผัดกะเพราหมูกรอบ', 'แกงมัสมั่นเนื้อ', 'ข้าวซอยไก่', 'หมูปิ้งข้าวเหนียว', 'ต้มข่าไก่'],
+};
+function menuOf(cells) {
+  const type = cells.some((t) => t.k < 0) ? 'savory' : 'sweet';
+  return { menuType: type, menu: MENUS[type][Math.floor(Math.random() * MENUS[type].length)] };
+}
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const nz = (a, b) => { let v = 0; while (v === 0) v = rnd(a, b); return v; };
@@ -90,7 +101,7 @@ export function orderFromFactors(a1, b1, a2, b2, level = 3, extra = {}) {
   if (a1 === a2 && b1 === b2) kind = 'square';
   else if (a1 === a2 && b1 === -b2) kind = 'diff';
   return {
-    id: uid(), level, kind, nr: 2, nc: 2, target,
+    id: uid(), level, kind, nr: 2, nc: 2, target, ...menuOf(cells.flat()),
     answer: { rows: rows.map((t) => fmtTerm(t)), cols: cols.map((t) => fmtTerm(t)) },
     pantry: Object.fromEntries(pantry.map((it) => [it.id, { k: it.k, p: it.p, loc: 'pantry', ...(it.cell ? { cell: it.cell } : {}) }])),
     ...extra,
@@ -109,7 +120,7 @@ export function orderGCF(g, c0, c1, extra = {}) {
   let guard = 0;
   while (distract.length < 3 && guard++ < 50) addD(nz(-9, 9), pick([0, 1, 2]));
   return {
-    id: uid(), level: 1, kind: 'gcf', nr: 1, nc: 2, target,
+    id: uid(), level: 1, kind: 'gcf', nr: 1, nc: 2, target, ...menuOf(cells),
     answer: { rows: [fmtTerm(g)], cols: [fmtTerm(c0), fmtTerm(c1)] },
     pantry: Object.fromEntries(shuffle([...correct, ...distract.slice(0, 3)]).map((it) => [it.id, { k: it.k, p: it.p, loc: 'pantry', ...(it.cell ? { cell: it.cell } : {}) }])),
     ...extra,

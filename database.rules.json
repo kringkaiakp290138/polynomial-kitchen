@@ -16,7 +16,7 @@
       "$code": {
         ".read": "auth != null",
         "meta": {
-          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)"
+          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)"
         },
         "roster": {
           ".write": "auth != null && root.child('rooms').child($code).child('meta/owner').val() === auth.uid"
