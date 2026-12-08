@@ -30,6 +30,11 @@
   <div class="hero">🍱</div>
   <h1 class="title">ครัวพหุนาม</h1>
   <p class="muted center" style="margin-top:4px">ประลองฝีมือทำอาหารคาวหวาน แยกตัวประกอบให้ทันออเดอร์!</p>
+  <div id="resumeBox" class="card join-card hidden" style="margin-bottom:10px;text-align:center">
+    <div class="mitr">🍳 คุณมีเกมที่เล่นค้างอยู่</div>
+    <button id="btnResume" class="btn ok big" style="width:100%;margin-top:8px">▶ กลับไปเล่นต่อ</button>
+    <p id="resumeLeft" class="muted" style="margin:6px 0 0;font-size:.88rem"></p>
+  </div>
   <div class="card join-card">
     <div id="stepCode">
       <label for="inCode">รหัสห้อง (จากจอหน้าห้องหรือจากเพื่อน)</label>
@@ -115,27 +120,24 @@
   </div>
   <div class="orderbar">
     <span class="ticket">🧾</span>
-    <div class="grow">
+    <div class="ordermain">
       <div><span id="orderMenu" class="menu"></span><span id="orderBadge"></span></div>
       <div id="orderPoly" class="poly"></div>
-      <div class="ans" id="ansPreview"></div>
     </div>
   </div>
   <div id="stage" class="stage">
-    <div class="views">
-      <button data-v="all" title="ทั้งครัว">🏠</button>
-      <button data-v="pantry" title="รางสไลด์">🧺</button>
-      <button data-v="tray" title="วงเล็บคำตอบ">( )</button>
-      <button id="btnSpeed" title="ความเร็วรางสไลด์" style="font-size:.78rem;line-height:1.1;font-family:Mitr">⏩<br><span id="speedLbl">1x</span></button>
-    </div>
-    <div id="lock" class="lock hidden"></div>
+    <button id="btnServe" class="btn ok serve-btn">🛵 เสิร์ฟเลย!</button>
+    <div id="resCard" class="rescard hidden"></div>
   </div>
   <div class="rolebar">
     <div class="role"><span class="ic">👨‍🍳</span><div class="grow"><div class="nm">เชฟเดี่ยว</div><div id="roleTip" class="tip"></div></div></div>
-    <div class="actions">
-      <button id="btnServe" class="btn ok">🛎️ เสิร์ฟ</button>
-      <button id="btnGift" class="btn purple">🎁 ของขวัญ</button>
-      <button id="btnStk" class="btn" style="background:#ffdeeb">💌 กำลังใจ</button>
+    <div class="toolbar">
+      <button data-v="all">👀 ทั้งครัว</button>
+      <button data-v="pantry">🧺 รางสไลด์</button>
+      <button data-v="tray">( ) คำตอบ</button>
+      <button id="btnSpeed" title="ความเร็วรางสไลด์">⏩ <span id="speedLbl">1x</span></button>
+      <button id="btnHome">🏠 หน้าหลัก</button>
+      <button id="btnQuit">⏹ จบเกม</button>
     </div>
   </div>
 </section>
@@ -166,45 +168,20 @@
 </section>
 
 <!-- ป๊อปอัปต่าง ๆ -->
-<div id="stk" class="overlay hidden">
-  <div class="sheet">
-    <div class="row"><b class="grow mitr">ส่งกำลังใจให้เพื่อน 💌</b><button class="btn small ghost" data-close>ปิด</button></div>
-    <p class="muted" style="margin:6px 0">เลือกเพื่อน 1 คน แล้วเลือกสติกเกอร์</p>
-    <div id="stkMates" class="chips"></div>
-    <div id="stkList" class="stickers"></div>
-  </div>
-</div>
 
-<div id="gift" class="overlay hidden">
-  <div class="sheet">
-    <div class="row"><b class="grow mitr">🎁 สร้างออเดอร์ของขวัญ</b><button class="btn small ghost" data-close>ปิด</button></div>
-    <p class="muted" style="margin:6px 0">เลือกตัวประกอบ 2 ตัว คูณให้ถูก แล้วส่งให้เพื่อน ถ้าเพื่อนทำได้ ได้แต้มทั้งสองคน</p>
-    <label>1) เลือกตัวประกอบ 2 ตัว</label>
-    <div id="giftF" class="chips"></div>
-    <label>2) ผลคูณคือ</label>
-    <div class="coefs" id="giftEq"></div>
-    <div class="coefs" style="margin-top:8px"><input id="gA" inputmode="numeric">x² + <input id="gB" inputmode="numeric">x + <input id="gC" inputmode="numeric"></div>
-    <p class="muted center" style="font-size:.85rem;margin:4px 0">ใส่เครื่องหมายลบได้ เช่น −3 พิมพ์เป็น -3</p>
-    <label>3) ส่งให้ใคร</label>
-    <div id="giftTo" class="chips"></div>
-    <button id="giftSend" class="btn purple big" style="width:100%;margin-top:14px">ส่งของขวัญ</button>
-  </div>
-</div>
-
-<div id="resBox" class="result hidden"></div>
 
 <script type="module">
 import { fb, configured } from './fb.js';
 import * as E from './engine.js';
-import { SOLO_TIP, STICKERS, isBot, $, $$, esc, toast, fmtClock, beep } from './common.js';
+import { SOLO_TIP, isBot, $, $$, esc, toast, fmtClock, beep } from './common.js';
 import { createKitchen } from './kitchen3d.js';
 import { createHost } from './host.js';
 import { standings, tableHtml, matchHtml, teamLabel } from './tourney.js';
 import { TEAM_THEMES } from './common.js';
 
 const S = { code: null, sid: null, name: '', room: null, tid: null, kitchen: null, selected: null,
-  lastResultAt: null, lastGiftAt: null, seenEvents: new Set(),
-  giftPick: [], giftChoices: [], giftTo: null, unsub: null, firstSnap: true, uid: null, host: null, autoStarted: false, createMode: null };
+  hold: null, away: null, quit: false, resumeSess: null,
+  unsub: null, uid: null, host: null, autoStarted: false, createMode: null };
 const show = (id) => ['scrJoin', 'scrLobby', 'game', 'scrEnd', 'scrTour'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
 const roomPath = (p = '') => `rooms/${S.code}${p ? '/' + p : ''}`;
 const teamPath = (p = '') => roomPath(`teams/${S.tid}${p ? '/' + p : ''}`);
@@ -319,6 +296,8 @@ async function pickName(sid, name, taken) {
   joinAs(sid, name);
 }
 async function joinAs(sid, name) {
+  const prev = await fb.get(roomPath(`players/${sid}`));
+  if (prev?.quit) return toast('ชื่อนี้ออกจากเกมนี้ไปแล้ว เข้าเล่นต่อไม่ได้', 'bad');
   S.sid = sid; S.name = name;
   localStorage.setItem('kitchen-name', name);
   await fb.update(roomPath(`players/${sid}`), { name, online: true, at: fb.now() });
@@ -330,6 +309,7 @@ async function joinAs(sid, name) {
 // กลับเข้าห้องเดิมอัตโนมัติเมื่อรีเฟรช
 (async () => {
   if (!configured) return;
+  await new Promise((r) => setTimeout(r)); // รอให้สคริปต์ทั้งไฟล์พร้อมก่อน
   try {
     // ผู้แข่งขันทัวร์นาเมนต์: กลับเข้าทัวร์นาเมนต์เดิม (ระบบพาเข้านัดที่กำลังแข่งให้เอง)
     const ts = JSON.parse(localStorage.getItem('kitchen-tour') || 'null');
@@ -340,6 +320,10 @@ async function joinAs(sid, name) {
     }
     const sess = JSON.parse(localStorage.getItem('kitchen-session') || 'null');
     if (!sess || (params.get('room') && params.get('room') !== sess.code)) return;
+    if (sess.awayAt) { // กดกลับหน้าหลักไว้: ให้เลือกกลับไปเล่นต่อเองภายใน 5 นาที
+      if (Date.now() - sess.awayAt > AWAY_MS) { localStorage.removeItem('kitchen-session'); return; }
+      S.resumeSess = sess; tickAway(); if (!tickTimer) tickTimer = setInterval(tick, 250); return;
+    }
     await ensureAuth();
     const meta = await fb.get(`rooms/${sess.code}/meta`);
     if (!meta || meta.status === 'ended') return;
@@ -395,6 +379,9 @@ function render() {
   const R = S.room; if (!R) return;
   const st = R.meta?.status;
   ensureHost(R);
+  // อยู่หน้าหลักชั่วคราว: เกมยังเดินต่อ แต่ไม่ดึงกลับเข้าหน้าเกม
+  if (S.away) { if (st === 'ended') { leaveAway(false); } return; }
+  if (S.quit) return;
   if (st !== 'ended' && S.sid) localStorage.setItem('kitchen-session', JSON.stringify({ code: S.code, sid: S.sid, name: S.name }));
   if (st === 'lobby' || !st) {
     show('scrLobby'); $('#lobbyName').textContent = S.name;
@@ -412,21 +399,27 @@ function render() {
     S.kitchen.on('drop', onDrop);
     S.kitchen.on('tapPiece', onTapPiece);
     S.kitchen.on('tapZone', onTapZone);
+    S.kitchen.on('delivered', () => { if (S.hold) { S.hold.delivered = true; maybeShowCard(); } });
+    S.kitchen.setAnchor($('#btnServe'));
     applySpeed(false);
   }
   renderGame();
 }
 
 function team() { return S.room?.teams?.[S.tid]; }
-const locked = () => (team()?.lockUntil || 0) > fb.now();
-const others = () => Object.entries(S.room?.teams || {}).filter(([t]) => t !== S.tid);
+// จานที่กำลังส่ง: ค้างหน้าจอไว้จนกว่าผู้เล่นจะกด "คิวถัดไป" (ระหว่างนี้ระบบให้โจทย์ใหม่รอไว้แล้ว)
+const curOrder = () => (S.hold ? S.hold.order : team()?.order);
 
 function renderGame() {
   const R = S.room, T = team(); if (!T?.order) return;
-  const o = T.order;
+  const o = curOrder();
   if (S.selected && !o.pantry?.[S.selected]) S.selected = null;
-  // จานใหม่เริ่มที่มุมมองทั้งครัว
-  if (S.viewOrder !== o.id) { S.viewOrder = o.id; S.selected = null; if (S.kitchen.getView() !== 'all') { S.kitchen.setView('all'); markView(); } }
+  // จานใหม่เริ่มที่มุมมองทั้งครัว และมีลูกค้าคนใหม่เดินมารอ
+  if (S.viewOrder !== o.id) {
+    S.viewOrder = o.id; S.selected = null;
+    if (S.kitchen.getView() !== 'all') { S.kitchen.setView('all'); markView(); }
+    if (!S.kitchen.hasCustomer()) S.kitchen.newCustomer();
+  }
   S.kitchen.setState({ order: o, selected: S.selected });
 
   $('#teamChip').textContent = `${T.emoji || ''} ${T.name}`; $('#teamChip').style.background = T.color;
@@ -436,86 +429,81 @@ function renderGame() {
   $('#orderPoly').textContent = E.fmtPoly(o.target);
   $('#orderMenu').textContent = `${o.menuType === 'savory' ? '🍲 ของคาว' : '🍮 ของหวาน'} · ${o.menu || 'ออเดอร์'}`;
   $('#orderMenu').classList.toggle('sweet', o.menuType !== 'savory');
-  $('#orderBadge').innerHTML = (o.gift ? `<span class="badge">🎁 ของขวัญจาก${esc(o.gift.fromName)}</span>` : '') + (o.kind === 'square' ? '<span class="badge gold">จานพิเศษ</span>' : '');
-  $('#ansPreview').textContent = '= ' + E.previewAnswer(o);
+  $('#orderBadge').innerHTML = o.kind === 'square' ? '<span class="badge gold">จานพิเศษ</span>' : '';
   $('#roleTip').textContent = SOLO_TIP;
 
-  // ปุ่ม
+  // ปุ่มเสิร์ฟ (อยู่ใต้กระดานคำตอบ)
   const ready = E.allFilled(o);
-  $('#btnServe').disabled = !ready || !!T.serveReq || locked();
-  $('#btnServe').textContent = ready ? '🛎️ เสิร์ฟเลย!' : '🛎️ เสิร์ฟ';
-  const friends = others().filter(([, t]) => !(t.seats || []).every(isBot));
-  const giftWait = Math.max(0, (T.giftAt || 0) + 45000 - fb.now());
-  $('#btnGift').classList.toggle('hidden', Number(R.meta.level) === 1 || !others().length);
-  $('#btnGift').disabled = giftWait > 0;
-  $('#btnGift').textContent = giftWait > 0 ? `🎁 อีก ${Math.ceil(giftWait / 1000)} วิ` : '🎁 ของขวัญ';
-  $('#btnStk').classList.toggle('hidden', !friends.length);
+  $('#btnServe').classList.toggle('hidden', !!S.hold);
+  $('#btnServe').disabled = !ready || !!T.serveReq;
+  $('#btnServe').classList.toggle('pulse', ready && !S.hold);
 
-  // ผลการเสิร์ฟ
+  // ผลการเสิร์ฟของจานที่กำลังส่ง
   const lr = T.lastResult;
-  if (lr && lr.at !== S.lastResultAt) {
-    const first = S.lastResultAt === null && S.firstSnap;
-    S.lastResultAt = lr.at;
-    if (!first && fb.now() - lr.at < 8000) showResult(lr, T);
+  if (S.hold && lr && !S.hold.lr && (lr.reqAt === S.hold.at || lr.orderId === S.hold.order.id)) {
+    S.hold.lr = lr; S.kitchen.setResult(lr.ok); maybeShowCard();
   }
-  if (S.lastResultAt === null) S.lastResultAt = lr?.at ?? 0;
-  const gr = T.giftResult;
-  if (gr && gr.at !== S.lastGiftAt) { if (S.lastGiftAt !== null && fb.now() - gr.at < 8000) { toast(gr.msg, gr.ok ? 'gift' : 'bad'); beep(gr.ok ? 'gift' : 'bad'); } S.lastGiftAt = gr.at; }
-  if (S.lastGiftAt === null) S.lastGiftAt = gr?.at ?? 0;
-  // สติกเกอร์และของขวัญที่เพื่อนส่งมาให้เรา
-  Object.entries(R.events || {}).forEach(([k, ev]) => {
-    if (S.seenEvents.has(k)) return; S.seenEvents.add(k);
-    if (S.firstSnap) return;
-    if (ev.type === 'sticker' && ev.to === S.sid) { toast(`${ev.emoji} ${esc(ev.fromName)} ส่ง "${esc(ev.text)}" ให้คุณ`, 'ok'); beep('pop'); }
-    if (ev.type === 'giftIn' && ev.to === S.tid) { toast(`🎁 ${esc(ev.fromName)} ส่งออเดอร์ของขวัญมาให้คุณ!`, 'gift'); beep('gift'); }
-  });
-  S.firstSnap = false;
 }
 
 function tick() {
   tourTick();
+  if (S.away) tickAway();
   const R = S.room; if (!R || R.meta?.status !== 'playing') return;
   const left = (R.meta.endAt || 0) - fb.now();
   $('#timer').textContent = fmtClock(left);
   $('#timer').classList.toggle('warn', left < 30000);
-  const T = team(); if (!T) return;
-  const lk = (T.lockUntil || 0) - fb.now();
-  $('#lock').classList.toggle('hidden', lk <= 0);
-  if (lk > 0) $('#lock').innerHTML = `🧽 ครัวกำลังเก็บกวาด<br>อีก ${Math.ceil(lk / 1000)} วินาที<br><span style="font-size:.95rem" class="muted">ระหว่างนี้ลองดูว่าผิดตรงไหน</span>`;
-  const giftWait = Math.max(0, (T.giftAt || 0) + 45000 - fb.now());
-  if (!$('#btnGift').classList.contains('hidden')) { $('#btnGift').disabled = giftWait > 0; $('#btnGift').textContent = giftWait > 0 ? `🎁 อีก ${Math.ceil(giftWait / 1000)} วิ` : '🎁 ของขวัญ'; }
+  // ถ้าระบบตรวจไม่ตอบภายใน 12 วินาที ให้ไปคิวถัดไปได้
+  if (S.hold && !S.hold.lr && fb.now() - S.hold.at > 12000) nextQueue();
 }
 
-function showResult(lr, T) {
-  const box = $('#resBox');
-  if (lr.ok) {
-    beep('ok'); S.kitchen.celebrate();
-    box.innerHTML = `<div class="big">${lr.special ? '🌟' : '🎉'}</div><h2>${lr.special ? 'จานพิเศษ! กำลังสองสมบูรณ์' : 'เสิร์ฟสำเร็จ!'}</h2><div class="eq">${esc(lr.msg)}</div>${lr.gift ? '<p>🎁 ทำออเดอร์ของขวัญได้ ทั้งคุณและเพื่อนได้แต้มเพิ่ม</p>' : ''}<p class="muted">+${lr.points} คะแนน</p>`;
-    box.classList.remove('hidden');
-    setTimeout(() => box.classList.add('hidden'), 2200);
-  } else {
-    beep('bad'); S.kitchen.shake();
-    box.innerHTML = `<div class="big">🤔</div><h2>ยังไม่ถูก ลองดูอีกครั้ง</h2><p>${esc(lr.msg)}</p>`;
-    box.classList.remove('hidden');
-    setTimeout(() => box.classList.add('hidden'), 4200);
-  }
+// ---------- เสิร์ฟ → ไรเดอร์ขับไปส่ง → ลูกค้ารับหรือไม่รับ → การ์ดผลลัพธ์ ----------
+$('#btnServe').onclick = () => {
+  const T = team(); if (!T || S.hold || T.serveReq || !E.allFilled(T.order)) return;
+  S.hold = { order: JSON.parse(JSON.stringify(T.order)), at: fb.now(), lr: null, delivered: false };
+  S.selected = null;
+  fb.update(teamPath(), { serveReq: { by: S.sid, at: S.hold.at } });
+  if (S.kitchen.getView() !== 'all') { S.kitchen.setView('all'); markView(); }
+  S.kitchen.deliver(); beep('pop');
+  renderGame();
+};
+function maybeShowCard() {
+  const h = S.hold; if (!h || !h.lr || !h.delivered) return;
+  const lr = h.lr;
+  $('#resCard').innerHTML = lr.ok
+    ? `<div class="big">${lr.special ? '🌟' : '😋'}</div><h2>${lr.special ? 'จานพิเศษ! ลูกค้าชอบมาก' : 'ลูกค้ารับอาหารแล้ว!'}</h2><div class="eq">${esc(lr.msg)}</div><p class="muted">+${lr.points} คะแนน</p>`
+    : `<div class="big">😢</div><h2>ลูกค้าไม่รับอาหาร</h2><p>${esc(lr.msg)}</p><p class="muted">จานนี้ไม่ได้คะแนน</p>`;
+  $('#resCard').insertAdjacentHTML('beforeend', '<button id="btnNext" class="btn primary">คิวถัดไป ▶</button>');
+  $('#btnNext').onclick = nextQueue;
+  $('#resCard').classList.remove('hidden');
+  beep(lr.ok ? 'ok' : 'bad');
+}
+function nextQueue() {
+  S.hold = null; S.selected = null;
+  $('#resCard').classList.add('hidden');
+  S.kitchen.newCustomer();
+  renderGame();
 }
 
-function renderEnd() {
+function renderEnd(quit = false) {
   show('scrEnd');
   const R = S.room, A = R.meta.awards || {};
   const list = Object.values(R.teams || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
   const T = list.find((t) => (t.seats || []).includes(S.sid));
-  const my = R.stars?.[S.sid] || {};
   const rank = T ? list.filter((t) => (t.score || 0) > (T.score || 0)).length + 1 : 0;
   $('#endBody').innerHTML = `
     ${T ? `<h3>${rank === 1 ? '🥇 คุณได้อันดับ 1!' : `คุณได้อันดับ ${rank} จาก ${list.length}`}</h3><p>เสิร์ฟ ${T.served || 0} จาน · ${T.score || 0} คะแนน</p>` : ''}
     <h3>อันดับ</h3>${list.map((t, i) => `<p style="margin:2px 0">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(t.emoji)} ${esc(t.name)}${(t.seats || []).every(isBot) ? ' 🤖' : ''} · ${t.score || 0} คะแนน (${t.served || 0} จาน)</p>`).join('')}
-    <h3>ดาวของ ${esc(S.name)}</h3>
-    <div class="row"><span class="pill">⭐ น้ำใจ ${my.kind || 0}</span><span class="pill">💬 ได้รับกำลังใจ ${my.praise || 0}</span></div>
+    ${T ? `<h3>สถิติของ ${esc(S.name)}</h3>
+    <div class="row"><span class="pill">🎯 แม่นยำ ${(T.served || 0) + (T.wrong || 0) ? Math.round((T.served || 0) * 100 / ((T.served || 0) + (T.wrong || 0))) : 0}%</span><span class="pill">🔥 ถูกติดกันสูงสุด ${T.best || 0} จาน</span><span class="pill">❌ ผิด ${T.wrong || 0} จาน</span></div>` : ''}
     ${A.top || A.topTeam ? `<h3 style="margin-top:14px">รางวัลท้ายเกม</h3><p>🏆 คะแนนสูงสุด: ${esc(A.top || A.topTeam)}</p>` : ''}
-    ${A.kind ? `<p>⭐ นักน้ำใจ: ${esc(A.kind)}</p>` : ''}${A.praise ? `<p>💬 ขวัญใจเพื่อน: ${esc(A.praise)}</p>` : ''}`;
+    ${A.accurate ? `<p>🎯 แม่นยำที่สุด: ${esc(A.accurate)}</p>` : ''}${A.streak ? `<p>🔥 ถูกติดกันมากสุด: ${esc(A.streak)}</p>` : ''}`;
   localStorage.removeItem('kitchen-session');
+  if (quit) { // ออกจากเกมก่อนจบ: แสดงผลของตัวเอง ณ ตอนที่ออก
+    $('#endBody').insertAdjacentHTML('afterbegin', '<h2 class="center" style="margin-top:0">คุณออกจากเกมแล้ว</h2><p class="muted center">อันดับและคะแนน ณ ตอนที่ออก</p>');
+    $('#btnAgainS').classList.add('hidden'); $('#btnBackTour').classList.toggle('hidden', !S.tour); $('#scrEnd [data-leave]').classList.toggle('hidden', !!S.tour);
+    (S.doneRooms = S.doneRooms || new Set()).add(S.code);
+    return;
+  }
   $('#btnAgainS').classList.toggle('hidden', !isOwner());
   $('#btnBackTour').classList.toggle('hidden', !S.tour);
   $('#scrEnd [data-leave]').classList.toggle('hidden', !!S.tour);
@@ -533,7 +521,7 @@ function renderEnd() {
 // ชิ้นอยู่ได้ 2 ที่: บนรางสไลด์ (loc = 'pantry') หรือในช่อง (loc = 'slot:ชื่อช่อง')
 const slotKind = (zone) => (team()?.order.form || []).find((x) => x.s && 'slot:' + x.s === zone)?.k;
 function canDrag(id) {
-  const T = team(); return !!(T && T.order.pantry?.[id] && !locked());
+  const T = team(); return !!(T && !S.hold && T.order.pantry?.[id]);
 }
 function move(id, loc) {
   const T = team(); const P = T.order.pantry;
@@ -568,20 +556,20 @@ function onDrop(id, zone) {
   return renderGame();
 }
 function onTapPiece(id) {
-  if (locked() || !team()?.order.pantry?.[id]) return;
+  if (S.hold || !team()?.order.pantry?.[id]) return;
   S.selected = S.selected === id ? null : id;
   renderGame();
   if (S.selected) toast(team().order.pantry[id].loc === 'pantry' ? 'แตะช่องในวงเล็บที่ต้องการเติม' : 'แตะช่องอื่นเพื่อย้าย หรือแตะรางสไลด์เพื่อเอาออก');
 }
 function onTapZone(zone) {
-  if (!S.selected || locked() || !team()?.order.pantry?.[S.selected]) return;
+  if (!S.selected || S.hold || !team()?.order.pantry?.[S.selected]) return;
   if (zone.startsWith('slot:')) return place(S.selected, zone);
   if (zone === 'pantry' && team().order.pantry[S.selected].loc !== 'pantry') return move(S.selected, 'pantry');
 }
 $$('[data-close]').forEach((b) => b.onclick = () => b.closest('.overlay').classList.add('hidden'));
 
 // ---------- ปุ่มต่าง ๆ ----------
-$$('.views button[data-v]').forEach((b) => b.onclick = () => { S.kitchen?.setView(b.dataset.v); markView(); });
+$$('.toolbar button[data-v]').forEach((b) => b.onclick = () => { S.kitchen?.setView(b.dataset.v); markView(); });
 // ความเร็วรางสไลด์ (ปรับเฉพาะเครื่องตัวเอง และจำไว้ครั้งต่อไป)
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
 const SPEED_NAME = { 0.5: 'ช้ามาก', 0.75: 'ช้า', 1: 'ปกติ', 1.5: 'เร็ว', 2: 'เร็วมาก' };
@@ -593,59 +581,64 @@ function applySpeed(show) {
 }
 $('#speedLbl').textContent = speed + 'x';
 $('#btnSpeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; localStorage.setItem('kitchen-belt-speed', speed); applySpeed(true); };
-function markView() { const v = S.kitchen?.getView(); $$('.views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+function markView() { const v = S.kitchen?.getView(); $$('.toolbar button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
 
-$('#btnServe').onclick = () => { fb.update(teamPath(), { serveReq: { by: S.sid, at: fb.now() } }); $('#btnServe').disabled = true; };
-
-// ---------- สติกเกอร์ให้กำลังใจ (ส่งให้เพื่อนคนไหนในห้องก็ได้) ----------
-$('#btnStk').onclick = () => {
-  const mates = others().filter(([, t]) => !(t.seats || []).every(isBot)).map(([, t]) => ({ sid: t.seats[0], name: t.name }));
-  if (!mates.length) return;
-  let to = mates.length === 1 ? mates[0] : null;
-  const drawM = () => { $('#stkMates').innerHTML = mates.map((m, i) => `<button data-i="${i}" class="${m === to ? 'sel' : ''}">${esc(m.name)}</button>`).join(''); $$('#stkMates button').forEach((b) => b.onclick = () => { to = mates[+b.dataset.i]; drawM(); }); };
-  drawM();
-  $('#stkList').innerHTML = STICKERS.map((s) => `<button data-id="${s.id}">${s.emoji} ${s.text}</button>`).join('');
-  $$('#stkList button').forEach((b) => b.onclick = () => {
-    if (!to) return toast('เลือกเพื่อนก่อนนะ');
-    const s = STICKERS.find((x) => x.id === b.dataset.id);
-    fb.push(roomPath('events'), { type: 'sticker', from: S.sid, fromName: S.name, to: to.sid, toName: to.name, emoji: s.emoji, text: s.text, at: fb.now() });
-    fb.tx(roomPath(`stars/${to.sid}/praise`), (v) => (v || 0) + 1);
-    fb.tx(roomPath(`stars/${S.sid}/kind`), (v) => (v || 0) + 1);
-    $('#stk').classList.add('hidden'); toast(`ส่ง ${s.emoji} ให้ ${esc(to.name)} แล้ว`, 'ok');
-  });
-  $('#stk').classList.remove('hidden');
+// ---------- กลับหน้าหลัก (กลับมาเล่นต่อได้ภายใน 5 นาที) / จบเกม ----------
+const AWAY_MS = 5 * 60000;
+$('#btnHome').onclick = () => {
+  S.away = { at: fb.now() };
+  localStorage.setItem('kitchen-session', JSON.stringify({ code: S.code, sid: S.sid, name: S.name, awayAt: S.away.at }));
+  show('scrJoin'); step('stepCode'); tickAway();
 };
-
-// ---------- ออเดอร์ของขวัญ ----------
-$('#btnGift').onclick = () => {
-  S.giftChoices = E.giftChoices(6, S.room.meta.level); S.giftPick = []; S.giftTo = null;
-  ['#gA', '#gB', '#gC'].forEach((s) => { $(s).value = ''; });
-  drawGift(); $('#gift').classList.remove('hidden');
-};
-function drawGift() {
-  const R = S.room;
-  $('#giftF').innerHTML = S.giftChoices.map((f, i) => `<button data-i="${i}" class="${S.giftPick.includes(i) ? 'sel' : ''}">${E.factorLabel(f)}</button>`).join('');
-  $$('#giftF button').forEach((b) => b.onclick = () => {
-    const i = +b.dataset.i;
-    if (S.giftPick.includes(i)) S.giftPick = S.giftPick.filter((x) => x !== i);
-    else if (S.giftPick.length < 2) S.giftPick.push(i);
-    else S.giftPick = [S.giftPick[1], i];
-    drawGift();
-  });
-  $('#giftEq').textContent = S.giftPick.length === 2 ? S.giftPick.map((i) => E.factorLabel(S.giftChoices[i])).join('') + ' =' : 'เลือกให้ครบ 2 ตัว';
-  $('#giftTo').innerHTML = Object.entries(R.teams).filter(([t]) => t !== S.tid).map(([t, v]) => `<button data-t="${t}" class="${S.giftTo === t ? 'sel' : ''}">${v.emoji} ${esc(v.name)}</button>`).join('');
-  $$('#giftTo button').forEach((b) => b.onclick = () => { S.giftTo = b.dataset.t; drawGift(); });
+function tickAway() {
+  const at = S.away?.at ?? S.resumeSess?.awayAt; if (!at) return;
+  const left = AWAY_MS - (fb.now() - at);
+  if (left <= 0) return leaveAway(true);
+  $('#resumeBox').classList.remove('hidden');
+  $('#resumeLeft').textContent = `กลับไปเล่นต่อได้อีก ${fmtClock(left)} นาที`;
 }
-$('#giftSend').onclick = () => {
-  if (S.giftPick.length !== 2) return toast('เลือกตัวประกอบให้ครบ 2 ตัว', 'bad');
-  if (!S.giftTo) return toast('เลือกเพื่อนที่จะส่งให้', 'bad');
-  const num = (s) => { const v = $(s).value.trim().replace(/−/g, '-'); return v === '' ? NaN : Number(v); };
-  const ans = [num('#gC'), num('#gB'), num('#gA')];
-  if (ans.some((v) => !Number.isInteger(v))) return toast('ใส่ตัวเลขให้ครบทั้ง 3 ช่อง (ถ้าไม่มีพจน์นั้นใส่ 0)', 'bad');
-  const [f1, f2] = S.giftPick.map((i) => S.giftChoices[i]);
-  fb.update(teamPath(), { giftReq: { by: S.sid, f1, f2, ans, to: S.giftTo, at: fb.now() } });
-  $('#gift').classList.add('hidden');
-  toast('กำลังตรวจของขวัญ…');
+// หมดเวลา 5 นาที (หรือเกมจบระหว่างอยู่หน้าหลัก): ออกจากเกมถาวร
+async function leaveAway(expired) {
+  $('#resumeBox').classList.add('hidden');
+  localStorage.removeItem('kitchen-session');
+  if (S.resumeSess) { S.resumeSess = null; return; }
+  S.away = null;
+  if (expired) {
+    // เครื่องที่ควบคุมเกม (คนสร้างห้อง/ฝึกกับบอท) ออกไปเกิน 5 นาที: จบเกมให้ทุกคนเห็นผล
+    if (S.host && S.room?.meta?.status === 'playing') await S.host.end();
+    try { await fb.update(roomPath(`players/${S.sid}`), { online: false, quit: true }); } catch (e) { /* ไม่เป็นไร */ }
+    toast('เกินเวลา 5 นาที ออกจากเกมแล้ว');
+  }
+  S.host?.stop(); S.host = null;
+  if (S.unsub) { S.unsub(); S.unsub = null; }
+  S.room = null; S.tid = null; S.hold = null;
+}
+$('#btnResume').onclick = async () => {
+  $('#resumeBox').classList.add('hidden');
+  if (S.away) { S.away = null; localStorage.setItem('kitchen-session', JSON.stringify({ code: S.code, sid: S.sid, name: S.name })); return render(); }
+  const sess = S.resumeSess; S.resumeSess = null; if (!sess) return;
+  try {
+    await ensureAuth();
+    const meta = await fb.get(`rooms/${sess.code}/meta`);
+    if (!meta || meta.status === 'ended') { localStorage.removeItem('kitchen-session'); return toast('เกมนี้จบไปแล้ว', 'bad'); }
+    Object.assign(S, { code: sess.code, sid: sess.sid, name: sess.name });
+    localStorage.setItem('kitchen-session', JSON.stringify({ code: S.code, sid: S.sid, name: S.name }));
+    await fb.update(roomPath(`players/${S.sid}`), { name: S.name, online: true, at: fb.now() });
+    fb.onDisconnectSet(roomPath(`players/${S.sid}/online`), false);
+    subscribe();
+  } catch (e) { toast('เชื่อมต่อไม่ได้: ' + e.message, 'bad'); }
+};
+$('#btnQuit').onclick = async () => {
+  // คนสร้างห้อง / ฝึกกับบอท: จบเกมทั้งห้อง · ผู้เล่นอื่น: ออกจากเกมถาวรและดูผลของตัวเอง
+  if (isOwner()) {
+    if (!confirm('จบเกมเลยไหม? ทุกคนในห้องจะเห็นผลการแข่งขัน')) return;
+    return S.host.end();
+  }
+  if (!confirm('ออกจากเกมนี้เลยไหม? ออกแล้วจะกลับมาเล่นต่อไม่ได้')) return;
+  S.quit = true;
+  try { await fb.update(roomPath(`players/${S.sid}`), { online: false, quit: true }); } catch (e) { /* ไม่เป็นไร */ }
+  if (S.unsub) { S.unsub(); S.unsub = null; }
+  renderEnd(true);
 };
 
 // =====================================================================
@@ -805,7 +798,8 @@ function tourTick() {
 }
 // เข้า/ออกห้องแข่งของนัด
 function resetRoomState() {
-  Object.assign(S, { tid: null, room: null, selected: null, viewOrder: null, lastResultAt: null, lastGiftAt: null, seenEvents: new Set(), firstSnap: true });
+  Object.assign(S, { tid: null, room: null, selected: null, viewOrder: null, hold: null, quit: false });
+  $('#resCard').classList.add('hidden');
 }
 async function enterMatch(rc) {
   if (S.unsub) { S.unsub(); S.unsub = null; }

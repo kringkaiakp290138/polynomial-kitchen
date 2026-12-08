@@ -15,13 +15,6 @@ export const TEAM_THEMES = [
 // เล่นเดี่ยว: ทุกคนเป็นเชฟเดี่ยว แข่งกับเพื่อนและบอท
 export const SOLO_TIP = 'ลากเอกนามและเครื่องหมายจากรางสไลด์ไปเติมในวงเล็บ (หรือแตะชิ้นแล้วแตะช่อง) เติมครบแล้วกดเสิร์ฟ';
 
-export const STICKERS = [
-  { id: 'thanks', text: 'ขอบคุณนะ', emoji: '🙏' },
-  { id: 'great', text: 'เก่งมาก', emoji: '🌟' },
-  { id: 'chef', text: 'สุดยอดเชฟ', emoji: '👨‍🍳' },
-  { id: 'fight', text: 'สู้ ๆ นะ', emoji: '💪' },
-];
-
 export const BOT_NAMES = ['เชฟบอทมะนาว', 'เชฟบอทพริก', 'เชฟบอทกระเทียม', 'เชฟบอทตะไคร้', 'เชฟบอทใบกะเพรา', 'เชฟบอทข่า', 'เชฟบอทมะกรูด', 'เชฟบอทโหระพา'];
 
 export const isBot = (sid) => String(sid).startsWith('bot');

@@ -278,9 +278,9 @@ function drawReports() {
     if (r.solo) {
       const stu = Object.values(r.students || {}).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'th'));
       return `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.className)} · ${esc(E.LEVELS[r.level]?.short || '')} · เสิร์ฟรวม ${r.total} จาน</summary>
-      <div style="margin:10px 0"><span class="stat">ห้อง <b>${r.code}</b></span><span class="stat">เวลา <b>${r.minutes}</b> นาที</span><span class="stat">คะแนนสูงสุด <b>${esc(r.awards?.top || '-')}</b></span><span class="stat">นักน้ำใจ <b>${esc(r.awards?.kind || '-')}</b></span></div>
-      <table><tr><th>#</th><th>นักเรียน</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>คะแนน</th><th>⭐ น้ำใจ</th><th>💬 ได้รับกำลังใจ</th></tr>
-      ${stu.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${s.served}</td><td>${s.wrong}</td><td>${s.score}</td><td>${s.kind}</td><td>${s.praise}</td></tr>`).join('')}</table>
+      <div style="margin:10px 0"><span class="stat">ห้อง <b>${r.code}</b></span><span class="stat">เวลา <b>${r.minutes}</b> นาที</span><span class="stat">คะแนนสูงสุด <b>${esc(r.awards?.top || '-')}</b></span><span class="stat">แม่นยำที่สุด <b>${esc(r.awards?.accurate || '-')}</b></span><span class="stat">ถูกติดกันมากสุด <b>${esc(r.awards?.streak || '-')}</b></span></div>
+      <table><tr><th>#</th><th>นักเรียน</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>คะแนน</th><th>🎯 แม่นยำ</th><th>🔥 ถูกติดกันสูงสุด</th></tr>
+      ${stu.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${s.served}</td><td>${s.wrong}</td><td>${s.score}</td><td>${s.acc ?? '-'}${s.acc != null ? '%' : ''}</td><td>${s.best ?? '-'}</td></tr>`).join('')}</table>
     </details>`;
     }
     const stu = Object.values(r.students || {}).sort((a, b) => a.team.localeCompare(b.team, 'th') || a.name.localeCompare(b.name, 'th'));

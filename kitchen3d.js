@@ -54,9 +54,8 @@ const box = (w, h, d, color, r = 0.08) => {
 
 // ---------- ชิ้นบนสายพาน ----------
 // เอกนาม = อาหาร (x² แผ่นใหญ่ · x แท่ง · ค่าคงตัว ก้อนเล็ก) ใช้ของหวานหรือของคาวตามเมนูของจาน
-// เครื่องหมาย + = ช้อนกับส้อมวางไขว้กัน · เครื่องหมาย − = ตะเกียบคู่วางนอน
 const PIECE = { 2: [1.5, 1.5], 1: [1.5, 0.62], 0: [0.75, 0.75] };
-const SIGN_SIZE = [0.95, 1.25];
+const SIGN_SIZE = [0.8, 0.8];
 const fmat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
 function addM(g, geo, color, x = 0, y = 0, z = 0, o) { const m = new THREE.Mesh(geo, fmat(color, o)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; }
 const rbox = (w, h, d, r = 0.05) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2));
@@ -88,21 +87,10 @@ function makeFood(g, p, savory, w, d) {
   addM(g, rbox(w, 0.34, d, 0.09), '#d98a2b', 0, 0.17); // เต้าหู้ทอด
   return 0.35;
 }
-function makeSign(g0, v) {
-  const g = new THREE.Group(); g.position.z = -0.2; g0.add(g); // เลื่อนไปด้านหลัง ให้ป้ายด้านหน้าไม่บังรูปทรง
-  const metal = { metalness: 0.75, roughness: 0.28 };
-  if (v === '+') { // ช้อนกับส้อมวางไขว้เป็นรูป +
-    addM(g, rbox(0.7, 0.05, 0.08, 0.02), '#ced4da', 0, 0.1, 0, metal); // ด้ามช้อน (แนวนอน)
-    const bowl = addM(g, new THREE.SphereGeometry(0.15, 16, 10), '#dee2e6', 0.38, 0.1, 0, metal); bowl.scale.set(1.2, 0.35, 0.95);
-    addM(g, rbox(0.08, 0.05, 0.62, 0.02), '#ced4da', 0, 0.16, 0.04, metal); // ด้ามส้อม (แนวตั้ง)
-    addM(g, rbox(0.22, 0.05, 0.08, 0.02), '#dee2e6', 0, 0.16, -0.3, metal);
-    [-0.08, 0, 0.08].forEach((x) => addM(g, rbox(0.035, 0.04, 0.17, 0.01), '#dee2e6', x, 0.16, -0.41, metal)); // ซี่ส้อม
-    return 0.22;
-  }
-  // ตะเกียบคู่วางนอน เป็นรูป −
-  [-0.07, 0.07].forEach((z) => { const c = addM(g, new THREE.CylinderGeometry(0.03, 0.045, 0.86, 10), '#c8935a', 0, 0.06, z); c.rotation.z = Math.PI / 2; });
-  addM(g, rbox(0.2, 0.1, 0.3, 0.04), '#e03131', 0.3, 0.05, 0); // ที่วางตะเกียบ
-  return 0.14;
+// เครื่องหมาย: แผ่นป้ายสี่เหลี่ยม (+ สีฟ้า · − สีแดง)
+function makeSign(g, v) {
+  addM(g, rbox(0.8, 0.16, 0.8, 0.07), v === '-' ? '#c92a2a' : '#1971c2', 0, 0.08, 0);
+  return 0.17;
 }
 function makePiece(item, savory) {
   const sign = item.t === 's';
@@ -110,12 +98,12 @@ function makePiece(item, savory) {
   const g = new THREE.Group();
   const top = sign ? makeSign(g, item.v) : makeFood(g, item.p, savory, w, d);
   // ป้ายบอกค่า (อ่านง่ายเสมอ ไม่ขึ้นกับแสง) อยู่ขอบหน้า เพื่อให้ยังเห็นของ
-  const tw = sign ? 0.8 : item.p === 0 ? 1.05 : 1.3, td = sign ? 0.66 : 0.72;
+  const tw = sign ? 0.72 : item.p === 0 ? 1.05 : 1.3, td = sign ? 0.72 : 0.72;
   const opt = sign
     ? { bg: item.v === '-' ? '#e03131' : '#1c7ed6', fg: '#ffffff', font: 230, border: '#ffffff', radius: 60 }
     : { bg: '#ffffff', fg: '#212529', font: 205, border: '#fab005', radius: 44 };
   const tag = labelPlane(fmtPiece(item), tw, td, opt);
-  tag.position.set(0, top + 0.03, d / 2 - td * 0.2); g.add(tag);
+  tag.position.set(0, top + 0.03, sign ? 0 : d / 2 - td * 0.2); g.add(tag);
   // พื้นที่แตะ (มองไม่เห็น) และวงแสงตอนถูกเลือก
   const hit = new THREE.Mesh(new THREE.BoxGeometry(w, top + 0.1, d), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = top / 2; g.add(hit);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.4, d + 0.4), new THREE.MeshBasicMaterial({ color: '#ffd43b', transparent: true, opacity: 0.55 }));
@@ -248,6 +236,75 @@ function makeConfetti(scene) {
   };
 }
 
+// ---------- ลูกค้าและไรเดอร์ส่งอาหาร ----------
+// หน้าลูกค้าวาดด้วยเส้นบนผืนผ้าใบ: รอ (ยิ้มเล็ก) · ดีใจ (ยิ้มกว้าง ตาโค้ง) · เสียใจ (ปากคว่ำ มีน้ำตา)
+const faceCache = {};
+function faceTex(mood) {
+  if (faceCache[mood]) return faceCache[mood];
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffd8a8'; g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#343a40'; g.fillStyle = '#343a40'; g.lineWidth = 12; g.lineCap = 'round';
+  if (mood === 'happy') { // ตาโค้งยิ้ม ปากกว้าง แก้มแดง
+    [88, 168].forEach((x) => { g.beginPath(); g.arc(x, 112, 20, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); });
+    g.fillStyle = '#c92a2a'; g.beginPath(); g.arc(128, 150, 50, 0, Math.PI); g.fill();
+    g.fillStyle = 'rgba(255,107,107,.45)'; [62, 194].forEach((x) => { g.beginPath(); g.arc(x, 150, 20, 0, Math.PI * 2); g.fill(); });
+  } else if (mood === 'sad') { // คิ้วตก ปากคว่ำ น้ำตา
+    [88, 168].forEach((x) => { g.beginPath(); g.arc(x, 118, 11, 0, Math.PI * 2); g.fill(); });
+    g.beginPath(); g.moveTo(66, 84); g.lineTo(108, 96); g.moveTo(190, 84); g.lineTo(148, 96); g.stroke();
+    g.beginPath(); g.arc(128, 205, 40, Math.PI * 1.2, Math.PI * 1.8); g.stroke();
+    g.fillStyle = '#4dabf7'; g.beginPath(); g.ellipse(80, 152, 10, 18, 0, 0, Math.PI * 2); g.fill();
+  } else { // รออาหาร
+    [88, 168].forEach((x) => { g.beginPath(); g.arc(x, 115, 12, 0, Math.PI * 2); g.fill(); });
+    g.beginPath(); g.arc(128, 150, 32, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (faceCache[mood] = t);
+}
+const SHIRTS = ['#4c6ef5', '#12b886', '#f76707', '#ae3ec9', '#e64980', '#1098ad'];
+function makeCustomer() {
+  const g = new THREE.Group();
+  const shirt = SHIRTS[Math.floor(Math.random() * SHIRTS.length)];
+  const legs = addM(g, new THREE.CylinderGeometry(0.2, 0.22, 0.55, 12), '#343a40', 0, 0.28, 0);
+  const body = addM(g, new THREE.CapsuleGeometry(0.34, 0.5, 4, 14), shirt, 0, 0.95, 0);
+  [-1, 1].forEach((sd) => { const arm = addM(g, new THREE.CapsuleGeometry(0.09, 0.45, 4, 8), shirt, sd * 0.42, 0.95, 0.05); arm.rotation.z = sd * 0.25; g.userData['arm' + sd] = arm; });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 18), fmat('#ffd8a8')); head.position.y = 1.72; head.castShadow = true; g.add(head);
+  // ผมคลุมเฉพาะด้านหลังศีรษะ ให้กล้องที่มองจากด้านบนเห็นหน้าชัด
+  const hair = addM(g, new THREE.SphereGeometry(0.385, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), ['#212529', '#5c3d2e', '#862e9c'][Math.floor(Math.random() * 3)], 0, 1.73, -0.1);
+  hair.rotation.x = -0.75;
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.33, 28), new THREE.MeshBasicMaterial({ map: faceTex('wait'), transparent: true }));
+  face.position.set(0, 1.78, 0.3); face.rotation.x = -0.75; g.add(face);
+  const bubble = standSign('', 2.9, 0.74, { bg: '#ffffff', fg: '#212529', font: 120, radius: 70, border: '#fab005' }); bubble.position.set(0, 2.6, 0.2); bubble.rotation.x = -0.6; bubble.visible = false; g.add(bubble);
+  g.scale.setScalar(1.45);
+  g.userData.face = face; g.userData.bubble = bubble; g.userData.parts = [legs, body, hair];
+  return g;
+}
+function setMood(c, mood, say) {
+  c.userData.face.material.map = faceTex(mood); c.userData.face.material.needsUpdate = true;
+  const b = c.userData.bubble;
+  if (say) { setPlaneText(b, say, 2.9, 0.74, { bg: mood === 'sad' ? '#fff5f5' : '#ffffff', fg: mood === 'sad' ? '#c92a2a' : '#2b8a3e', font: 120, radius: 70, border: mood === 'sad' ? '#ff8787' : '#69db7c' }); b.visible = true; }
+  else b.visible = false;
+}
+function makeRider() {
+  const g = new THREE.Group();
+  // ตัวรถ (หันหน้าไปทาง +x)
+  const wheelGeo = new THREE.TorusGeometry(0.2, 0.08, 10, 20);
+  [-0.5, 0.5].forEach((x) => { const w = addM(g, wheelGeo, '#212529', x, 0.28, 0); g.userData['w' + x] = w; });
+  addM(g, rbox(1.0, 0.18, 0.3, 0.06), '#e03131', 0, 0.45, 0);
+  addM(g, rbox(0.3, 0.42, 0.32, 0.08), '#e03131', 0.42, 0.62, 0);
+  addM(g, rbox(0.06, 0.06, 0.6, 0.03), '#adb5bd', 0.5, 0.86, 0);
+  addM(g, new THREE.SphereGeometry(0.07, 10, 8), '#fff3bf', 0.58, 0.72, 0, { emissive: '#fff3bf', emissiveIntensity: 0.8 });
+  // คนขับ ใส่หมวกกันน็อก
+  addM(g, new THREE.CapsuleGeometry(0.17, 0.32, 4, 10), '#2b8a3e', -0.02, 0.88, 0);
+  addM(g, new THREE.SphereGeometry(0.19, 16, 12), '#2f9e44', 0.02, 1.27, 0);
+  addM(g, rbox(0.06, 0.12, 0.26, 0.02), '#212529', 0.18, 1.27, 0);
+  // กล่องอาหารด้านหลัง
+  addM(g, rbox(0.5, 0.46, 0.5, 0.06), '#40c057', -0.42, 0.85, 0);
+  const tag = labelPlane('🍱', 0.42, 0.42, { bg: null, font: 190 }); tag.position.set(-0.42, 1.09, 0); g.add(tag);
+  g.userData.size = 1.3;
+  return g;
+}
+
 // =====================================================================
 // ครัวของผู้เล่น (เครื่องนักเรียน)
 // =====================================================================
@@ -299,9 +356,14 @@ export function createKitchen(container) {
     const hint = labelPlane('⬇ ลากมาเติมในวงเล็บ ⬇', 4.6, 0.5, { bg: 'rgba(20,15,34,0.55)', fg: '#ffe066', font: 120, radius: 60 }); hint.position.set(0, -0.12, -3.0); scene.add(hint);
   });
   let beltPos = 0, beltSpeed = BELT_SPEED, beltMult = 1;
+  // ทางวิ่งของไรเดอร์ (ด้านขวา) และลานรับอาหารของลูกค้า (ด้านหลัง)
+  const road = box(1.3, 0.4, 12.6, '#495057', 0.1); road.position.set(5.25, -0.35, -5.8); scene.add(road);
+  const deck = box(12.2, 0.4, 2.2, '#5c4033', 0.1); deck.position.set(0.3, -0.35, -11.75); scene.add(deck);
+  const deckRim = box(12.4, 0.1, 2.4, '#fab005', 0.05); deckRim.material.emissive = new THREE.Color('#fab005'); deckRim.material.emissiveIntensity = 0.35; deckRim.position.set(0.3, -0.5, -11.75); scene.add(deckRim);
+  fontsReady.then(() => { const pk = labelPlane('🛎️ จุดรับอาหาร', 2.6, 0.5, { bg: 'rgba(20,15,34,0.6)', fg: '#ffe066', font: 120, radius: 60 }); pk.position.set(-3.2, -0.13, -11.1); scene.add(pk); });
   // ป้ายไฟ LED แสดงชื่อเมนู
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.1), new THREE.MeshBasicMaterial({ transparent: true }));
-  banner.position.set(0, 1.5, -9.9); banner.rotation.x = -0.35; scene.add(banner);
+  banner.position.set(0, 3.5, -13.4); banner.rotation.x = -0.15; scene.add(banner);
   const setBanner = (o) => { banner.material.map = bannerTex('🏟️ สนามประลองครัว', o ? `${o.menuType === 'savory' ? '🍲' : '🍮'} ${o.menu || ''}` : 'พร้อมประลอง!', o ? (o.menuType === 'savory' ? 'เมนูของคาว' : 'เมนูของหวาน') : ''); banner.material.needsUpdate = true; };
   fontsReady.then(() => setBanner(state.order));
 
@@ -391,24 +453,41 @@ export function createKitchen(container) {
   }
 
   // ---------- กล้อง ----------
-  // แต่ละมุมมองกำหนดความกว้าง (W) และความลึก (D) ที่ต้องเห็นทั้งหมด กล้องจะถอยให้พอดีจอทุกขนาด
+  // แต่ละมุมมองกำหนดกล่องที่ต้องเห็นทั้งหมด กล้องจะถอยและเลื่อนให้กล่องพอดีจอทุกขนาด (แนวตั้งและแนวนอน)
+  // ด้านหน้ากล่องเผื่อที่ไว้ใต้กระดานคำตอบสำหรับปุ่มเสิร์ฟ
   const VIEWS = {
-    all: { look: [0, 0, -4.9], dir: [0, 1, 0.9], W: 9.1, D: 9.0 },
-    pantry: { look: [0, 0, -5.9], dir: [0, 1, 0.42], W: 7.8, D: 5.8 },
-    tray: { look: [0, 0, BOARD_Z], dir: [0, 1, 0.32], W: 9.2, D: 3.4 },
+    all: { dir: [0, 1, 0.9], min: [-4.7, -0.3, -12.6], max: [4.7, 1.0, 1.25], extra: [[0, 4.6, -11.75]] },
+    pantry: { dir: [0, 1, 0.42], min: [-4.2, -0.2, -8.9], max: [4.2, 1.0, -3.2] },
+    tray: { dir: [0, 1, 0.32], min: [-4.7, -0.2, -2.6], max: [4.7, 0.8, 0.75] },
   };
   let view = 'all';
-  const camPos = new THREE.Vector3(0, 20, 10), camLook = new THREE.Vector3(0, 0, -2.9);
-  function desired() {
-    const v = VIEWS[view] || VIEWS.all;
-    const look = new THREE.Vector3(...v.look);
+  const fitCache = {}, tmpCam = new THREE.PerspectiveCamera();
+  function fitView(name, aspect) {
+    const key = name + ':' + aspect.toFixed(3);
+    if (fitCache[key]) return fitCache[key];
+    const v = VIEWS[name] || VIEWS.all;
     const dir = new THREE.Vector3(...v.dir).normalize();
-    const vf = THREE.MathUtils.degToRad(camera.fov) / 2;
-    const hf = Math.atan(Math.tan(vf) * (camera.aspect || 1));
-    const tilt = Math.abs(dir.y); // ความลึกบนพื้นจะดูสั้นลงตามมุมกล้อง
-    const dist = Math.max((v.W / 2) / Math.tan(hf), (v.D * tilt / 2) / Math.tan(vf)) * 1.04;
-    return { pos: look.clone().add(dir.multiplyScalar(dist)), look };
+    const corners = [];
+    [v.min[0], v.max[0]].forEach((x) => [v.min[1], v.max[1]].forEach((y) => [v.min[2], v.max[2]].forEach((z) => corners.push(new THREE.Vector3(x, y, z)))));
+    (v.extra || []).forEach((q) => corners.push(new THREE.Vector3(...q))); // จุดที่ต้องเห็นเพิ่ม เช่น หัวลูกค้าและคำพูด
+    tmpCam.fov = camera.fov; tmpCam.aspect = aspect; tmpCam.near = 0.1; tmpCam.far = 500; tmpCam.updateProjectionMatrix();
+    const look = new THREE.Vector3((v.min[0] + v.max[0]) / 2, 0, (v.min[2] + v.max[2]) / 2);
+    const place = (d) => { tmpCam.position.copy(look).addScaledVector(dir, d); tmpCam.lookAt(look); tmpCam.updateMatrixWorld(); return corners.map((c) => c.clone().project(tmpCam)); };
+    const fits = (d) => place(d).every((p) => Math.abs(p.x) <= 0.97 && Math.abs(p.y) <= 0.97 && p.z < 1);
+    let dist = 30;
+    for (let k = 0; k < 4; k++) {
+      let lo = 1, hi = 400;
+      for (let i = 0; i < 32; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+      dist = hi;
+      const ps = place(dist), ys = ps.map((p) => p.y);
+      const off = (Math.max(...ys) + Math.min(...ys)) / 2; // จัดให้อยู่กึ่งกลางแนวตั้ง
+      if (Math.abs(off) < 0.01) break;
+      look.z -= off * (v.max[2] - v.min[2]) * 0.5;
+    }
+    return (fitCache[key] = { pos: look.clone().addScaledVector(dir, dist), look });
   }
+  const camPos = new THREE.Vector3(0, 20, 10), camLook = new THREE.Vector3(0, 0, -2.9);
+  function desired() { return fitView(view, camera.aspect || 1); }
   function resize() {
     const w = container.clientWidth || 300, h = container.clientHeight || 300;
     renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
@@ -470,6 +549,103 @@ export function createKitchen(container) {
   // ภาพ 3 มิติหลุดเมื่อสลับแอปบางเครื่อง: ขอให้เบราว์เซอร์คืนให้ แล้ววาดต่อ
   el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelDrag(); });
 
+  // ---------- ลูกค้ารอรับอาหาร + ไรเดอร์ส่งอาหาร ----------
+  const Y = -0.15, SPOT = new THREE.Vector3(0, Y, -11.75), DOOR = new THREE.Vector3(-6.6, Y, -11.75);
+  const ROUTE = [new THREE.Vector3(5.25, Y, -0.6), new THREE.Vector3(5.25, Y, -11.75), new THREE.Vector3(1.5, Y, -11.75)];
+  const routeLen = ROUTE.slice(1).reduce((s, p, i) => s + p.distanceTo(ROUTE[i]), 0);
+  const D = { cust: null, cPhase: 'none', ct: 0, rider: null, dish: null, phase: 'none', t: 0, ok: null };
+  function along(u, back) { // ตำแหน่งและทิศบนเส้นทาง (u = 0..1)
+    let d = Math.max(0, Math.min(1, u)) * routeLen;
+    const pts = back ? ROUTE.slice().reverse() : ROUTE;
+    for (let i = 1; i < pts.length; i++) {
+      const seg = pts[i].distanceTo(pts[i - 1]);
+      if (d <= seg || i === pts.length - 1) { const k = Math.min(1, d / seg); const p = pts[i - 1].clone().lerp(pts[i], k); const dir = pts[i].clone().sub(pts[i - 1]); return { p, ang: Math.atan2(-dir.z, dir.x) }; }
+      d -= seg;
+    }
+  }
+  function makeDish() {
+    const g = new THREE.Group();
+    addM(g, rbox(0.62, 0.14, 0.46, 0.05), '#212529', 0, 0.07, 0);
+    const dome = addM(g, new THREE.SphereGeometry(0.28, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#ced4da', 0, 0.14, 0, { metalness: 0.6, roughness: 0.3 }); dome.scale.set(1.05, 0.8, 0.8);
+    return g;
+  }
+  function clearRider() { [D.rider, D.dish].forEach((o) => { if (o) { scene.remove(o); disposeTree(o); } }); D.rider = D.dish = null; D.phase = 'none'; }
+  function newCustomer() {
+    if (D.cust) { scene.remove(D.cust); disposeTree(D.cust); }
+    D.cust = makeCustomer(); D.cust.position.copy(DOOR); scene.add(D.cust);
+    D.cPhase = 'enter'; D.ct = 0;
+  }
+  function deliver() {
+    clearRider();
+    if (!D.cust || D.cPhase === 'leave' || D.cPhase === 'gone') { newCustomer(); D.cust.position.copy(SPOT); D.cPhase = 'wait'; }
+    D.rider = makeRider(); D.rider.position.copy(ROUTE[0]); D.rider.rotation.y = Math.PI / 2; D.rider.scale.setScalar(0.01); scene.add(D.rider);
+    D.dish = makeDish(); D.dish.position.set(0, 0.5, BOARD_Z); scene.add(D.dish);
+    D.phase = 'load'; D.t = 0; D.ok = null;
+  }
+  const lerpV = (a, b, k) => a.clone().lerp(b, Math.max(0, Math.min(1, k)));
+  const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+  function walk(c, t) { c.position.y = Y + Math.abs(Math.sin(t * 9)) * 0.08; [-1, 1].forEach((sd) => { const a = c.userData['arm' + sd]; if (a) a.rotation.x = Math.sin(t * 9) * 0.5 * sd; }); }
+  function updateDelivery(dt) {
+    const c = D.cust;
+    if (c) {
+      D.ct += dt;
+      if (D.cPhase === 'enter') { const k = Math.min(1, D.ct / 1.4); c.position.copy(lerpV(DOOR, SPOT, ease(k))); c.rotation.y = k < 1 ? Math.PI / 2 : 0; walk(c, D.ct); if (k >= 1) { D.cPhase = 'wait'; c.position.y = Y; setMood(c, 'wait'); } }
+      else if (D.cPhase === 'wait') { c.rotation.y = Math.sin(D.ct * 1.5) * 0.15; }
+      else if (D.cPhase === 'happy') { c.position.y = Y + Math.abs(Math.sin(D.ct * 8)) * 0.25; c.rotation.y = 0; }
+      else if (D.cPhase === 'sad') { c.rotation.y = Math.sin(D.ct * 14) * 0.35; c.position.y = Y; }
+      else if (D.cPhase === 'leave') {
+        const k = Math.min(1, D.ct / 1.8); c.position.copy(lerpV(SPOT, DOOR, ease(k))); c.rotation.y = -Math.PI / 2; walk(c, D.ct);
+        if (D.ok && D.dish && D.phase === 'leave') D.dish.position.copy(c.position).add(new THREE.Vector3(0, 1.35, 0.55));
+        if (k >= 1) { scene.remove(c); disposeTree(c); D.cust = null; D.cPhase = 'gone'; }
+      }
+    }
+    if (D.phase === 'none') return;
+    D.t += dt;
+    const r = D.rider;
+    const onBox = () => r.position.clone().add(new THREE.Vector3(0, 1.45, 0));
+    if (D.phase === 'load') { // ยกจานจากกระดานใส่กล่องไรเดอร์
+      const k = Math.min(1, D.t / 0.55);
+      r.scale.setScalar(Math.min(1, 0.01 + k * 1.4) * r.userData.size);
+      const p = lerpV(new THREE.Vector3(0, 0.5, BOARD_Z), onBox(), k); p.y += Math.sin(k * Math.PI) * 1.4; D.dish.position.copy(p);
+      if (k >= 1) { D.phase = 'go'; D.t = 0; }
+    } else if (D.phase === 'go') { // ขับไปหาลูกค้า
+      const k = Math.min(1, D.t / 2.1);
+      const a = along(ease(k)); r.position.copy(a.p); r.rotation.y = a.ang; r.position.y = Y + Math.abs(Math.sin(D.t * 20)) * 0.03;
+      D.dish.position.copy(onBox());
+      if (k >= 1) { D.phase = 'wait'; D.t = 0; }
+    } else if (D.phase === 'wait') {
+      D.dish.position.copy(onBox());
+      if (D.ok !== null && D.cust) {
+        D.phase = 'react'; D.t = 0; D.ct = 0;
+        if (D.ok) { D.cPhase = 'happy'; setMood(D.cust, 'happy', 'อร่อยมาก ขอบคุณนะ!'); confetti.burst(SPOT.clone().add(new THREE.Vector3(0, 2, 0.5)), 70); cheerT = 2.5; }
+        else { D.cPhase = 'sad'; setMood(D.cust, 'sad', 'ไม่ใช่ที่สั่งไว้…'); }
+      }
+    } else if (D.phase === 'react') {
+      if (D.ok && D.cust) D.dish.position.copy(lerpV(onBox(), D.cust.position.clone().add(new THREE.Vector3(0, 1.35, 0.55)), D.t / 0.6));
+      if (D.t >= 1.6) {
+        D.phase = 'leave'; D.t = 0;
+        if (D.cust) { D.cPhase = 'leave'; D.ct = 0; D.cust.userData.bubble.visible = false; }
+        emit('delivered', D.ok);
+      }
+    } else if (D.phase === 'leave') { // ไรเดอร์ขับกลับ (ตอบผิด = เอาจานกลับไปด้วย)
+      const k = Math.min(1, D.t / 2.0);
+      const a = along(ease(k), true); r.position.copy(a.p); r.rotation.y = a.ang;
+      if (!D.ok) D.dish.position.copy(onBox());
+      if (k >= 1) { r.scale.setScalar(Math.max(0.01, 1 - (D.t - 2.0) * 4) * r.userData.size); if (D.t > 2.25) clearRider(); }
+    }
+  }
+  // ปุ่มเสิร์ฟวางใต้กระดานคำตอบเสมอ (ตามตำแหน่งบนจอจริง)
+  let anchorEl = null;
+  const anchorPt = new THREE.Vector3(0, 0.1, BOARD_Z + 1.12);
+  function placeAnchor() {
+    if (!anchorEl) return;
+    const p = anchorPt.clone().project(camera);
+    const w = container.clientWidth, h = container.clientHeight, eh = anchorEl.offsetHeight || 50;
+    const top = Math.max(6, Math.min(h - eh - 6, (1 - p.y) / 2 * h + 4));
+    anchorEl.style.left = Math.max(80, Math.min(w - 80, (p.x + 1) / 2 * w)) + 'px';
+    anchorEl.style.top = top + 'px';
+  }
+
   // ---------- วนเรนเดอร์ ----------
   const clock = new THREE.Clock();
   let alive = true, shakeT = 0;
@@ -504,9 +680,11 @@ export function createKitchen(container) {
       const s = g.scale.x + ((g.userData.scale || 1) - g.scale.x) * 0.2; g.scale.setScalar(s);
     });
     if (state.selected && pieces.get(state.selected)) pieces.get(state.selected).rotation.y = Math.sin(clock.elapsedTime * 5) * 0.06;
+    updateDelivery(dt);
     confetti.update(dt);
     stands.userData.update(clock.elapsedTime, cheerT > 0); if (cheerT > 0) cheerT -= dt;
     renderer.render(scene, camera);
+    placeAnchor();
   }
   // ถ้าเฟรมใดผิดพลาด ให้วาดเฟรมต่อไปได้เสมอ (ไม่ให้ฉากค้างจนต้องเปิดแอปใหม่)
   function loop() {
@@ -544,6 +722,12 @@ export function createKitchen(container) {
       }
     },
     celebrate() { confetti.burst(new THREE.Vector3(0, 1, BOARD_Z + 0.5), 90); cheerT = 2.5; },
+    // ลูกค้าและการส่งอาหาร
+    newCustomer() { clearRider(); newCustomer(); },
+    hasCustomer() { return !!D.cust && D.cPhase !== 'leave' && D.cPhase !== 'gone'; },
+    deliver() { deliver(); },
+    setResult(ok) { D.ok = !!ok; },
+    setAnchor(el) { anchorEl = el; },
     shake() { shakeT = 0.4; },
     dispose() { alive = false; ro.disconnect(); renderer.dispose(); el.remove(); },
   };
