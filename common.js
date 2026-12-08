@@ -13,9 +13,12 @@ export const TEAM_THEMES = [
 ];
 
 export const ROLE_INFO = {
-  cook: { icon: '👩‍🍳', name: 'เชฟประจำครัว', tip: 'ทุกคนช่วยกันลากอาหารได้: คว้าจากรางสไลด์ไปช่องส่งของ แล้วลากลงถาด จากนั้นกด "ตรวจแล้วถูก" ให้คนเสิร์ฟ' },
-  serve: { icon: '🛎️', name: 'คนเสิร์ฟ', tip: 'ช่วยลากอาหารได้ และเป็นคนเดียวที่เขียนป้ายขอบถาด (แตะป้าย) แล้วกดเสิร์ฟเมื่อเพื่อนตรวจแล้ว' },
-  helper: { icon: '🧑‍🍳', name: 'ผู้ช่วยเชฟ', tip: 'ช่วยลากอาหารได้ ถือการ์ดคำใบ้ และกด "ตรวจแล้วถูก" ก่อนเสิร์ฟ' },
+  pantry: { icon: '🧺', name: 'คนหาวัตถุดิบ', tip: 'คว้าวัตถุดิบที่ถูกต้องจากรางสไลด์ ลากไปวางที่ช่องส่งของ (หรือแตะ 1 ครั้งเพื่อส่ง) และกด "ตรวจแล้วถูก" ก่อนเสิร์ฟ' },
+  tray: { icon: '🍱', name: 'คนจัดถาด', tip: 'ลากวัตถุดิบจากช่องส่งของ ไปวางในช่องถาดให้เป็นรูปสี่เหลี่ยมที่ถูกต้อง' },
+  serve: { icon: '🛎️', name: 'คนตรวจและเสิร์ฟ', tip: 'แตะป้ายขอบถาด เขียนตัวประกอบ แล้วกดเสิร์ฟเมื่อเพื่อนตรวจแล้ว' },
+  helper: { icon: '🧑‍🍳', name: 'ผู้ช่วยเชฟ', tip: 'ถือการ์ดคำใบ้ และกด "ตรวจแล้วถูก" ก่อนเสิร์ฟ' },
+  trayserve: { icon: '🍱', name: 'คนจัดถาดและเสิร์ฟ', tip: 'ลากวัตถุดิบจากช่องส่งของลงถาด แตะป้ายขอบถาดเขียนตัวประกอบ แล้วกดเสิร์ฟเมื่อเพื่อนตรวจแล้ว' },
+  all: { icon: '👨‍🍳', name: 'เชฟเดี่ยว', tip: 'ทำทุกหน้าที่เอง: คว้าอาหารจากรางสไลด์ไปช่องส่งของ ลากลงถาด เขียนป้ายขอบถาด แล้วกดเสิร์ฟ' },
 };
 
 export const STICKERS = [
@@ -27,8 +30,11 @@ export const STICKERS = [
 
 export const BOT_NAMES = ['เชฟบอทมะนาว', 'เชฟบอทพริก', 'เชฟบอทกระเทียม', 'เชฟบอทตะไคร้', 'เชฟบอทใบกะเพรา', 'เชฟบอทข่า', 'เชฟบอทมะกรูด', 'เชฟบอทโหระพา'];
 
-// ทุกคนลากอาหารได้ · หน้าที่เฉพาะมีแค่คนเสิร์ฟ (และผู้ช่วยเชฟในทีม 4 คน) สลับกันทุกจาน
-export function rolesFor(n) { return n >= 4 ? ['serve', 'helper', 'cook', 'cook'] : n === 3 ? ['serve', 'cook', 'cook'] : n === 2 ? ['serve', 'cook'] : ['serve']; }
+// หน้าที่ในทีม (สลับกันทุกจาน) · ทีม 2 คนรวมหน้าที่ · ทีม 1 คนทำทุกหน้าที่เอง
+export function rolesFor(n) { return n >= 4 ? ['pantry', 'tray', 'serve', 'helper'] : n === 3 ? ['pantry', 'tray', 'serve'] : n === 2 ? ['pantry', 'trayserve'] : ['all']; }
+export const canPantry = (r) => r === 'pantry' || r === 'all';
+export const canTray = (r) => r === 'tray' || r === 'trayserve' || r === 'all';
+export const isServer = (r) => r === 'serve' || r === 'trayserve' || r === 'all';
 export function roleOf(team, sid) {
   const seats = team?.seats || [];
   const i = seats.indexOf(sid);
@@ -37,7 +43,7 @@ export function roleOf(team, sid) {
   return roles[(i + (team.rot || 0)) % roles.length];
 }
 export function memberWithRole(team, role) { return (team?.seats || []).find((s) => roleOf(team, s) === role); }
-export function hintHolderRole(team) { return (team?.seats || []).length >= 4 ? 'helper' : 'serve'; }
+export function hintHolderRole(team) { const n = (team?.seats || []).length; return n >= 4 ? 'helper' : rolesFor(n).find(isServer); }
 export const isBot = (sid) => String(sid).startsWith('bot');
 
 export const $ = (s, el = document) => el.querySelector(s);
