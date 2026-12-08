@@ -48,11 +48,8 @@
             <option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option>
             <option value="5">ด่าน 5 ผสมทุกแบบ</option>
           </select>
-          <div class="inline3">
-            <div><label>เวลา (นาที)</label><select id="rMin"><option>3</option><option selected>5</option><option>7</option><option>10</option><option>15</option></select></div>
-            <div><label>คนต่อทีม</label><select id="rSize"><option value="3">3 คน</option><option value="4">4 คน</option></select></div>
-            <div><label>เป้าหมายห้อง (จาน)</label><input id="rGoal" type="number" min="1" placeholder="อัตโนมัติ"></div>
-          </div>
+          <label>เวลา (นาที)</label><select id="rMin"><option>3</option><option selected>5</option><option>7</option><option>10</option><option>15</option></select>
+          <p class="muted" style="font-size:.9rem;margin:6px 0 0">นักเรียนทุกคนเล่นเดี่ยว แข่งกันเสิร์ฟให้ได้คะแนนมากที่สุด</p>
           <label>ใช้ออเดอร์จากคลังของครู</label>
           <select id="rBank"><option value="off">ไม่ใช้ (ระบบสุ่มให้ทั้งหมด)</option><option value="mix">ผสม (ครึ่งหนึ่งจากคลัง)</option><option value="only">ใช้คลังของครูอย่างเดียว</option></select>
           <button id="btnCreate" class="btn primary big" style="width:100%;margin-top:16px">สร้างห้องและเปิดจอหน้าห้อง</button>
@@ -117,15 +114,14 @@
           <label>ห้องเรียน (รายชื่อนักเรียน)</label><select id="toClass"></select>
           <label>รูปแบบ</label>
           <select id="toFormat"><option value="league">ลีกพบกันหมด นัดเดียว (แบบลาลีกา)</option><option value="cup">แบ่งกลุ่ม + น็อกเอาต์ จนถึงรอบชิง</option></select>
-          <div id="toLeague"><label>จำนวนทีม</label><select id="toTeams"></select></div>
+          <div id="toLeague"><label>จำนวนผู้เล่น</label><select id="toTeams"></select></div>
           <div id="toCup" class="hidden inline3" style="grid-template-columns:1fr 1fr">
             <div><label>จำนวนกลุ่ม</label><select id="toGroups"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></div>
-            <div><label>ทีมต่อกลุ่ม</label><select id="toPer"><option>3</option><option selected>4</option></select></div>
+            <div><label>คนต่อกลุ่ม</label><select id="toPer"><option>3</option><option selected>4</option></select></div>
           </div>
           <label>ด่าน</label><select id="toLevel"><option value="1">ด่าน 1 ดึงตัวร่วม เช่น 2x² + 6x</option><option value="2" selected>ด่าน 2 x² + bx + c</option><option value="3">ด่าน 3 ax² + bx + c (a ≠ 1)</option><option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option><option value="5">ด่าน 5 ผสมทุกแบบ</option></select>
-          <div class="inline3">
+          <div class="inline3" style="grid-template-columns:1fr 1fr">
             <div><label>เวลาต่อนัด</label><select id="toMin"><option value="2">2 นาที</option><option value="3" selected>3 นาที</option><option value="5">5 นาที</option><option value="7">7 นาที</option></select></div>
-            <div><label>คนต่อทีม</label><select id="toSize"><option value="1">1 คน</option><option value="2" selected>2 คน</option><option value="3">3 คน</option><option value="4">4 คน</option></select></div>
             <div><label>พักระหว่างนัด</label><select id="toBreak"><option value="20">20 วินาที</option><option value="30" selected>30 วินาที</option><option value="60">1 นาที</option></select></div>
           </div>
           <p id="toSummary" class="muted"></p>
@@ -152,7 +148,8 @@ import { $, $$, esc, toast } from './common.js';
 const T = { uid: null, classes: {}, cur: null, bank: {}, rooms: {}, results: {} };
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const me = (p) => `teachers/${T.uid}/${p}`;
-const ERR = { empty: 'ถาดยังไม่ครบ', header: 'ป้ายขอบถาดไม่ครบ', sum: 'เลือกวัตถุดิบผิด (ผลรวมไม่ตรงออเดอร์)', cell: 'ตัวประกอบไม่ตรงกับช่องในถาด', gcf: 'ยังดึงตัวร่วม/แยกตัวประกอบไม่หมด' };
+const ERR = { empty: 'เติมในวงเล็บไม่ครบ', type: 'ใส่ชิ้นผิดช่อง', product: 'คูณกลับแล้วไม่ตรงออเดอร์ (เลือกเอกนามหรือเครื่องหมายผิด)', order: 'เรียงพจน์ในวงเล็บผิด', gcf: 'ยังดึงตัวร่วม/แยกตัวประกอบไม่หมด', form: 'ยังไม่ใช่รูปแบบมาตรฐาน',
+  header: 'ป้ายขอบถาดไม่ครบ (แบบเก่า)', sum: 'ผลรวมไม่ตรงออเดอร์ (แบบเก่า)', cell: 'ตัวประกอบไม่ตรงกับช่องในถาด (แบบเก่า)' };
 
 if (!configured) { $('#auth').classList.remove('hidden'); $('#cfgWarn').classList.remove('hidden'); }
 else fb.onUser((u) => {
@@ -210,7 +207,7 @@ $('#btnCreate').onclick = async () => {
   let code;
   for (let i = 0; i < 20; i++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!(await fb.get(`rooms/${c}/meta`))) { code = c; break; } }
   if (!code) { win?.close(); return toast('สร้างรหัสห้องไม่สำเร็จ ลองใหม่', 'bad'); }
-  const meta = { owner: T.uid, createdAt: fb.now(), level: +$('#rLevel').value, minutes: +$('#rMin').value, teamSize: +$('#rSize').value, goalSet: +$('#rGoal').value || 0, bankMode: $('#rBank').value, className: cls.name, status: 'lobby' };
+  const meta = { owner: T.uid, createdAt: fb.now(), level: +$('#rLevel').value, minutes: +$('#rMin').value, teamSize: 1, bots: 0, bankMode: $('#rBank').value, className: cls.name, status: 'lobby' };
   await fb.set(`rooms/${code}/meta`, meta);
   await fb.set(`rooms/${code}/roster`, cls.students);
   await fb.set(me('rooms/' + code), { createdAt: meta.createdAt, level: meta.level, className: cls.name });
@@ -234,7 +231,7 @@ function readBank() {
     if (a1 * b2 + a2 * b1 === 0 && !(a1 === a2 && b1 === -b2)) return { err: 'พจน์ x หายไป แต่ไม่ใช่ผลต่างกำลังสอง' };
     const item = { type: 'bin', a1, b1, a2, b2 };
     const o = E.orderFromBank(item);
-    return { item: { ...item, level: o.level, poly: E.fmtPoly(o.target), ans: E.fmtFactor([{ k: a1, p: 1 }, { k: b1, p: 0 }]) + E.fmtFactor([{ k: a2, p: 1 }, { k: b2, p: 0 }]) } };
+    return { item: { ...item, level: o.level, poly: E.fmtPoly(o.target), ans: o.answer } };
   }
   const g = E.parseTerm($('#gG').value), c0 = E.parseTerm($('#gC0').value), c1 = E.parseTerm($('#gC1').value);
   if (!g || !c0 || !c1) return { err: 'เขียนพจน์ให้ถูกรูปแบบ เช่น 2x, -3, x' };
@@ -243,7 +240,7 @@ function readBank() {
   if (c0.p === c1.p) return { err: 'พจน์ในวงเล็บต้องรวมกันไม่ได้ (เช่น x กับตัวเลข)' };
   const item = { type: 'gcf', g: $('#gG').value.trim(), c0: $('#gC0').value.trim(), c1: $('#gC1').value.trim() };
   const o = E.orderFromBank(item);
-  return { item: { ...item, level: 1, poly: E.fmtPoly(o.target), ans: E.fmtTerm(g) + E.fmtFactor([c0, c1]) } };
+  return { item: { ...item, level: 1, poly: E.fmtPoly(o.target), ans: o.answer } };
 }
 function preview() { const r = readBank(); $('#bPrev').innerHTML = r.err ? `<span style="color:#e03131;font-size:1rem">${r.err}</span>` : `${r.item.poly} = ${r.item.ans}`; }
 $('#btnAddBank').onclick = () => { const r = readBank(); if (r.err) return toast(r.err, 'bad'); fb.set(me('bank/b' + rid()), r.item); toast('บันทึกแล้ว', 'ok'); };
@@ -271,12 +268,21 @@ function drawReports() {
   $('#repLevels').innerHTML = lvRows ? `<table><tr><th>ด่าน</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>ถูก (%)</th><th>ผิดบ่อยที่สุด</th></tr>${lvRows}</table>` : '<p class="muted">ยังไม่มีผลการเล่น</p>';
   $('#repTours').innerHTML = tours.length ? `<h2 style="color:#ffd43b">🏆 ทัวร์นาเมนต์</h2>` + tours.map(([, r]) => `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.name)} · ${esc(r.className)} · แชมป์ ${esc(r.champion)}</summary>
       <div style="margin:10px 0"><span class="stat">รูปแบบ <b>${r.format === 'league' ? 'ลีก' : 'แบ่งกลุ่ม+น็อกเอาต์'}</b></span><span class="stat">🏆 แชมป์ <b>${esc(r.champion)}</b></span><span class="stat">🥈 รองแชมป์ <b>${esc(r.runnerUp || '-')}</b></span></div>
-      ${(r.table || []).length ? `<table><tr><th>#</th><th>ทีม</th><th>แข่ง</th><th>ชนะ</th><th>เสมอ</th><th>แพ้</th><th>ได้</th><th>เสีย</th><th>แต้ม</th></tr>${r.table.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.team)}</td><td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.F}</td><td>${x.A}</td><td><b>${x.Pts}</b></td></tr>`).join('')}</table>` : ''}
-      <table style="margin-top:10px"><tr><th>ทีม</th><th>สมาชิก</th></tr>${Object.values(r.teams || {}).map((t) => `<tr><td>${esc(t.name)}</td><td>${(t.members || []).map(esc).join(', ') || '🤖 เชฟบอท'}</td></tr>`).join('')}</table>
+      ${(r.table || []).length ? `<table><tr><th>#</th><th>ผู้เล่น</th><th>แข่ง</th><th>ชนะ</th><th>เสมอ</th><th>แพ้</th><th>ได้</th><th>เสีย</th><th>แต้ม</th></tr>${r.table.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.team)}</td><td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.F}</td><td>${x.A}</td><td><b>${x.Pts}</b></td></tr>`).join('')}</table>` : ''}
+      <table style="margin-top:10px"><tr><th>ผู้เข้าแข่งขัน</th></tr>${Object.values(r.teams || {}).map((t) => `<tr><td>${esc(t.name)}${(t.members || []).length ? '' : ' 🤖'}</td></tr>`).join('')}</table>
       ${(r.rounds || []).map((rd) => `<h3 style="margin:12px 0 4px">${esc(rd.name)}</h3><table>${(rd.matches || []).map((x) => `<tr><td>${esc(x.a)}</td><td class="mitr">${x.sa} : ${x.sb}</td><td>${esc(x.b)}</td><td>${x.winner ? '🏅 ' + esc(x.winner) : 'เสมอ'}${x.tb ? ` (${esc(x.tb)})` : ''}</td></tr>`).join('')}</table>`).join('')}
     </details>`).join('') : '';
   $('#repList').innerHTML = list.map(([, r]) => {
     const teams = Object.values(r.teams || {}).sort((a, b) => b.score - a.score);
+    // ผลแบบเล่นเดี่ยว (ใหม่) และแบบทีม (ข้อมูลเก่า)
+    if (r.solo) {
+      const stu = Object.values(r.students || {}).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'th'));
+      return `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.className)} · ${esc(E.LEVELS[r.level]?.short || '')} · เสิร์ฟรวม ${r.total} จาน</summary>
+      <div style="margin:10px 0"><span class="stat">ห้อง <b>${r.code}</b></span><span class="stat">เวลา <b>${r.minutes}</b> นาที</span><span class="stat">คะแนนสูงสุด <b>${esc(r.awards?.top || '-')}</b></span><span class="stat">นักน้ำใจ <b>${esc(r.awards?.kind || '-')}</b></span></div>
+      <table><tr><th>#</th><th>นักเรียน</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>คะแนน</th><th>⭐ น้ำใจ</th><th>💬 ได้รับกำลังใจ</th></tr>
+      ${stu.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${s.served}</td><td>${s.wrong}</td><td>${s.score}</td><td>${s.kind}</td><td>${s.praise}</td></tr>`).join('')}</table>
+    </details>`;
+    }
     const stu = Object.values(r.students || {}).sort((a, b) => a.team.localeCompare(b.team, 'th') || a.name.localeCompare(b.name, 'th'));
     return `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.className)} · ${esc(E.LEVELS[r.level]?.short || '')} · เสิร์ฟ ${r.total}/${r.classGoal} จาน ${r.goalReached ? '🎊' : ''}</summary>
       <div style="margin:10px 0"><span class="stat">ห้อง <b>${r.code}</b></span><span class="stat">เวลา <b>${r.minutes}</b> นาที</span><span class="stat">ทีมชนะ <b>${esc(r.awards?.topTeam || '-')}</b></span><span class="stat">นักน้ำใจ <b>${esc(r.awards?.kind || '-')}</b></span></div>
@@ -295,10 +301,10 @@ function toSummary() {
   $('#toLeague').classList.toggle('hidden', fmt !== 'league'); $('#toCup').classList.toggle('hidden', fmt !== 'cup');
   if (fmt === 'league') {
     const n = +$('#toTeams').value, rounds = n % 2 ? n : n - 1;
-    $('#toSummary').textContent = `${n} ทีม แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีทีมพักนัดละ 1 ทีม)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + brk))} นาที`;
+    $('#toSummary').textContent = `${n} คน แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีคนพักนัดละ 1 คน)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + brk))} นาที`;
   } else {
     const g = +$('#toGroups').value, per = +$('#toPer').value, ko = Math.log2(g * 2);
-    $('#toSummary').textContent = `${g * per} ทีม: รอบแบ่งกลุ่ม 3 นัด (นัดละ ${g * Math.floor(per / 2)} คู่พร้อมกัน) แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง ใช้เวลาประมาณ ${Math.round((3 + ko) * (min + brk))} นาที`;
+    $('#toSummary').textContent = `${g * per} คน: รอบแบ่งกลุ่ม 3 นัด (นัดละ ${g * Math.floor(per / 2)} คู่พร้อมกัน) แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง ใช้เวลาประมาณ ${Math.round((3 + ko) * (min + brk))} นาที`;
   }
 }
 ['#toFormat', '#toTeams', '#toGroups', '#toPer', '#toMin', '#toBreak'].forEach((x) => $(x).addEventListener('change', toSummary));
@@ -312,7 +318,7 @@ $('#btnTourCreate').onclick = async () => {
   for (let i = 0; i < 30 && !code; i++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!(await fb.get(`rooms/${c}/meta`)) && !(await fb.get(`tournaments/${c}/meta`))) code = c; }
   if (!code) { win?.close(); return toast('สร้างรหัสไม่สำเร็จ ลองใหม่', 'bad'); }
   const fmt = $('#toFormat').value;
-  const meta = { owner: T.uid, ownerKind: 'teacher', organizerName: 'ครู', name, className: cls.name, format: fmt, level: +$('#toLevel').value, minutes: +$('#toMin').value, teamSize: +$('#toSize').value, breakSec: +$('#toBreak').value, status: 'register', paused: false, createdAt: fb.now() };
+  const meta = { owner: T.uid, ownerKind: 'teacher', organizerName: 'ครู', name, className: cls.name, format: fmt, level: +$('#toLevel').value, minutes: +$('#toMin').value, teamSize: 1, breakSec: +$('#toBreak').value, status: 'register', paused: false, createdAt: fb.now() };
   if (fmt === 'league') meta.numTeams = +$('#toTeams').value; else { meta.groups = +$('#toGroups').value; meta.perGroup = +$('#toPer').value; meta.numTeams = meta.groups * meta.perGroup; }
   await fb.set(`tournaments/${code}/meta`, meta);
   await fb.set(`tournaments/${code}/roster`, cls.students);

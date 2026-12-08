@@ -23,7 +23,7 @@
   <span id="tState" class="pill"></span>
   <span id="tTimer" class="disp-timer hidden" style="font-size:1.6rem;padding:0 12px"></span>
   <span id="ctrl" class="row hidden" style="gap:6px">
-    <button id="btnFill" class="btn small ok hidden">▶ เริ่มเลย (เติมทีมบอท)</button>
+    <button id="btnFill" class="btn small ok hidden">▶ เริ่มเลย (เติมเชฟบอท)</button>
     <button id="btnPause" class="btn small hidden">⏸ พัก</button>
     <button id="btnNow" class="btn small primary hidden">⏩ เริ่มนัดนี้ทันที</button>
   </span>
@@ -45,7 +45,7 @@
         <div id="regInfo" class="muted" style="margin-top:8px"></div>
       </div>
       <div class="card">
-        <h2>ทีมที่สมัครแล้ว <span id="regCount"></span></h2>
+        <h2>ผู้สมัครแล้ว <span id="regCount"></span></h2>
         <div id="regTeams" class="teams"></div>
       </div>
     </div>
@@ -131,14 +131,10 @@ function renderReg(T) {
   const url = new URL('index.html', location.href); url.search = '?room=' + code;
   $('#joinUrl').textContent = url.href; $('#bigCode').textContent = code;
   if ($('#qr').dataset.url !== url.href && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(url.href); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); $('#qr').dataset.url = url.href; }
-  $('#regInfo').innerHTML = `${FORMAT[m.format]}${m.format === 'cup' ? ` · ${m.groups} กลุ่ม กลุ่มละ ${m.perGroup} ทีม` : ''}<br>${E.LEVELS[m.level]?.name || ''} · นัดละ ${m.minutes} นาที · ทีมละ ${m.teamSize} คน`;
+  $('#regInfo').innerHTML = `${FORMAT[m.format]}${m.format === 'cup' ? ` · ${m.groups} กลุ่ม กลุ่มละ ${m.perGroup} คน` : ''}<br>${E.LEVELS[m.level]?.name || ''} · นัดละ ${m.minutes} นาที · เล่นเดี่ยว`;
   const teams = Object.entries(T.teams || {}).sort((a, b) => a[1].createdAt - b[1].createdAt);
   $('#regCount').textContent = `(${teams.length}/${m.numTeams})`;
-  $('#regTeams').innerHTML = teams.map(([, t]) => {
-    const mem = Object.values(t.members || {}).map((p) => `<span class="chip">${esc(p.name)}</span>`).join('');
-    const empty = t.bot ? '' : Array.from({ length: Math.max(0, m.teamSize - Object.keys(t.members || {}).length) }, () => '<span class="chip empty">ว่าง</span>').join('');
-    return `<div class="tcard"><b>${t.emoji || ''} ${esc(t.name)}</b>${t.bot ? ' 🤖' : ''}<div>${mem}${empty}</div></div>`;
-  }).join('') || '<p class="muted">ยังไม่มีทีมสมัคร</p>';
+  $('#regTeams').innerHTML = teams.map(([, t]) => `<div class="tcard"><b>${t.emoji || ''} ${esc(t.name)}</b>${t.bot ? ' 🤖' : ''}</div>`).join('') || '<p class="muted">ยังไม่มีผู้สมัคร</p>';
 }
 function liveOf(mt) { return mt.room ? S.live[mt.room] : null; }
 function renderRun(T) {
@@ -164,7 +160,7 @@ function renderRun(T) {
   // นัดปัจจุบัน
   $('#curName').textContent = m.status === 'finished' ? 'นัดสุดท้าย: ' + (round?.name || '') : `นัดปัจจุบัน: ${round?.name || ''}`;
   const byes = (round?.byes || []).map((id) => teamLabel(T, id)).join(', ');
-  $('#curInfo').innerHTML = `${round?.matches?.length || 0} คู่ แข่งพร้อมกัน${byes ? ` · ทีมพัก: ${byes}` : ''}`;
+  $('#curInfo').innerHTML = `${round?.matches?.length || 0} คู่ แข่งพร้อมกัน${byes ? ` · พัก: ${byes}` : ''}`;
   $('#curMatches').innerHTML = (round?.matches || []).map((mt, i) => matchHtml(T, mt, liveOf(mt), { watch: true, idx: i })).join('');
   $$('#curMatches [data-watch]').forEach((b) => b.onclick = () => openWatch(round.matches[+b.dataset.watch], round.name));
   // ตารางคะแนน / สาย
@@ -179,7 +175,7 @@ function renderRun(T) {
     $('#tables').innerHTML = bracket + groups;
   }
   // ตารางทั้งหมด
-  $('#allRounds').innerHTML = sch.rounds.map((r, i) => `<details ${i === ri ? 'open' : ''}><summary class="mitr">${esc(r.name)} · ${{ waiting: 'รอแข่ง', countdown: 'กำลังจะเริ่ม', playing: 'กำลังแข่ง', done: 'จบแล้ว' }[r.status]}</summary><div class="mgrid">${(r.matches || []).map((mt) => matchHtml(T, mt, i === ri ? liveOf(mt) : null)).join('')}</div>${r.byes ? `<div class="muted">ทีมพัก: ${r.byes.map((id) => teamLabel(T, id)).join(', ')}</div>` : ''}</details>`).join('')
+  $('#allRounds').innerHTML = sch.rounds.map((r, i) => `<details ${i === ri ? 'open' : ''}><summary class="mitr">${esc(r.name)} · ${{ waiting: 'รอแข่ง', countdown: 'กำลังจะเริ่ม', playing: 'กำลังแข่ง', done: 'จบแล้ว' }[r.status]}</summary><div class="mgrid">${(r.matches || []).map((mt) => matchHtml(T, mt, i === ri ? liveOf(mt) : null)).join('')}</div>${r.byes ? `<div class="muted">พัก: ${r.byes.map((id) => teamLabel(T, id)).join(', ')}</div>` : ''}</details>`).join('')
     + (m.format === 'cup' && !sch.rounds.some((r) => r.stage === 'ko') ? '<p class="muted">รอบน็อกเอาต์จะจัดให้อัตโนมัติเมื่อจบรอบแบ่งกลุ่ม</p>' : '');
   // ปุ่มควบคุม
   const cd = round?.status === 'countdown' && m.status === 'running';
@@ -204,7 +200,7 @@ function tick() {
 // ---------- ปุ่มผู้จัด ----------
 $('#btnFill').onclick = async () => {
   const T = S.T, n = Object.keys(T.teams || {}).length;
-  if (!confirm(`เริ่มการแข่งขันเลยไหม? ทีมที่ยังไม่ครบ ${T.meta.numTeams} ทีมจะใช้ทีมเชฟบอทแทน และที่นั่งว่างในทีมใช้เชฟบอทแทน (ตอนนี้มี ${n} ทีม)`)) return;
+  if (!confirm(`เริ่มการแข่งขันเลยไหม? ที่ยังไม่ครบ ${T.meta.numTeams} คน จะใช้เชฟบอทแทน (ตอนนี้มี ${n} คน)`)) return;
   const err = await S.ctl.schedule({ fillBots: true }); if (err) toast(err, 'bad'); else beep('gift');
 };
 $('#btnPause').onclick = () => S.ctl.pause(!S.T.meta.paused);
@@ -224,7 +220,7 @@ function renderWatch() {
   const R = S.live[w.room]?.R; const T = S.T;
   const ts = Object.entries(R?.teams || {});
   $('#wScore').innerHTML = ts.length ? ts.map(([, t]) => `<div><b>${t.emoji} ${esc(t.name)}</b><span>${t.score || 0}</span><small>🍽️ ${t.served || 0} จาน</small></div>`).join('<div class="vs">VS</div>') : `<div class="muted">${teamLabel(T, w.mt.a)} VS ${teamLabel(T, w.mt.b)} · รอเริ่มแข่ง</div>`;
-  w.ov.setTeams(ts.map(([id, t]) => ({ id, name: t.name, color: t.color, emoji: t.emoji, order: t.order, headers: t.headers, served: t.served || 0, members: (t.seats || []).map((s) => ({ name: t.members?.[s]?.name || '', bot: isBot(s) })) })));
+  w.ov.setTeams(ts.map(([id, t]) => ({ id, name: t.name, color: t.color, emoji: t.emoji, order: t.order, served: t.served || 0, members: (t.seats || []).map((s) => ({ name: t.members?.[s]?.name || '', bot: isBot(s) })) })));
 }
 $('#wClose').onclick = () => { $('#watch').classList.add('hidden'); S.watch?.ov?.dispose(); $('#wStage').innerHTML = ''; S.watch = null; };
 </script>

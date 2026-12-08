@@ -67,11 +67,11 @@ label { font-weight: 600; font-size: .95rem; display: block; margin: 10px 0 5px;
 .orderbar { margin: 8px 10px 0; background: linear-gradient(135deg, #fff, #fff9db); border-radius: 16px; padding: 8px 12px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 10px; z-index: 4; }
 .orderbar .ticket { font-size: 1.9rem; }
 .orderbar .poly { font-family: 'Mitr'; font-size: 1.45rem; font-weight: 600; }
-.orderbar .ans { font-family: 'Mitr'; color: var(--blue); font-size: 1.05rem; }
+.orderbar .ans { font-family: 'Mitr'; color: var(--blue); font-size: 1.05rem; white-space: nowrap; }
 .badge { font-size: .78rem; padding: 3px 8px; border-radius: 99px; background: #e5dbff; color: #5f3dc4; font-weight: 700; margin-left: 4px; }
 .badge.gold { background: #fff3bf; color: #e67700; }
 .stage { flex: 1; position: relative; min-height: 200px; }
-.stage canvas { display: block; }
+.stage canvas { display: block; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .views { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
 .views button { width: 46px; height: 42px; border-radius: 12px; border: 0; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(0,0,0,.12); font-size: 1.2rem; cursor: pointer; }
 .views button.on { background: #ffd8a8; }

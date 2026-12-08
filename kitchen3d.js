@@ -1,9 +1,9 @@
 // kitchen3d.js — ฉาก 3 มิติของครัว (Three.js)
-// createKitchen  : ครัวของทีมบนเครื่องนักเรียน (ลาก/แตะวัตถุดิบได้)
-// createOverview : ครัวทุกทีมบนจอหน้าห้อง
+// createKitchen  : ครัวของผู้เล่นบนเครื่องนักเรียน (ลาก/แตะชิ้นไปเติมในวงเล็บได้)
+// createOverview : ครัวทุกคนบนจอหน้าห้อง
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { fmtCard, parseTerm, fmtTerm } from './engine.js';
+import { fmtPiece, placed } from './engine.js';
 
 const FONT = 'Mitr, Sarabun, sans-serif';
 const texCache = new Map();
@@ -51,54 +51,92 @@ const box = (w, h, d, color, r = 0.08) => {
   m.castShadow = true; m.receiveShadow = true; return m;
 };
 
-// ขนาดและสีของวัตถุดิบ: x² เป็นแผ่นใหญ่ x เป็นแท่ง ค่าคงตัวเป็นก้อนเล็ก
+
+// ---------- ชิ้นบนสายพาน ----------
+// เอกนาม = อาหาร (x² แผ่นใหญ่ · x แท่ง · ค่าคงตัว ก้อนเล็ก) ใช้ของหวานหรือของคาวตามเมนูของจาน
+// เครื่องหมาย + = ช้อนกับส้อมวางไขว้กัน · เครื่องหมาย − = ตะเกียบคู่วางนอน
 const PIECE = { 2: [1.5, 1.5], 1: [1.5, 0.62], 0: [0.75, 0.75] };
-// สีที่ใช้แสดงช่องถาดบนจอหน้าห้อง (หวาน = ครีม/เขียวใบเตย · คาว = ส้มแดง)
-const pieceColor = (t) => (t.k < 0 ? ['#e8590c', '#c2410c', '#9c2a10'][t.p] : ['#b2f2bb', '#ffe066', '#fff3bf'][t.p]);
-// อาหารประจำพจน์: บวก = ของหวาน ลบ = ของคาว
-export const FOOD_NAMES = { '2+': 'ขนมชั้น', '2-': 'ขนมปังหน้าหมู', '1+': 'ทองม้วน', '1-': 'หมูปิ้ง', '0+': 'วุ้นกะทิ', '0-': 'เต้าหู้ทอด' };
+const SIGN_SIZE = [0.95, 1.25];
 const fmat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
 function addM(g, geo, color, x = 0, y = 0, z = 0, o) { const m = new THREE.Mesh(geo, fmat(color, o)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; }
 const rbox = (w, h, d, r = 0.05) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2));
-function makePiece(item) {
-  const [w, d] = PIECE[item.p];
-  const neg = item.k < 0;
-  const g = new THREE.Group();
-  let top = 0.3;
-  if (item.p === 2 && !neg) { // ขนมชั้นใบเตย 5 ชั้น
+function makeFood(g, p, savory, w, d) {
+  if (p >= 2 && !savory) { // ขนมชั้นใบเตย 5 ชั้น
     for (let i = 0; i < 5; i++) addM(g, rbox(w, 0.075, d, 0.03), i % 2 ? '#fdf6e3' : '#40c057', 0, 0.04 + i * 0.075);
-    top = 0.38;
-  } else if (item.p === 2) { // ขนมปังหน้าหมู
+    return 0.38;
+  }
+  if (p >= 2) { // ขนมปังหน้าหมู
     addM(g, rbox(w, 0.2, d, 0.08), '#e8b86d', 0, 0.1);
     addM(g, rbox(w - 0.16, 0.1, d - 0.16, 0.05), '#a63d23', 0, 0.24);
     for (let i = 0; i < 12; i++) addM(g, new THREE.SphereGeometry(0.035, 6, 4), '#fff9db', (Math.random() - 0.5) * (w - 0.35), 0.3, (Math.random() - 0.5) * (d - 0.35));
-    top = 0.31;
-  } else if (item.p === 1 && !neg) { // ทองม้วน 2 ม้วน
+    return 0.31;
+  }
+  if (p === 1 && !savory) { // ทองม้วน 2 ม้วน
     [-0.15, 0.15].forEach((z) => { const m = addM(g, new THREE.CylinderGeometry(0.15, 0.15, w * 0.97, 18), '#f2b33d', 0, 0.15, z); m.rotation.z = Math.PI / 2; });
-    top = 0.31;
-  } else if (item.p === 1) { // หมูปิ้งไม้
+    return 0.31;
+  }
+  if (p === 1) { // หมูปิ้งไม้
     const st = addM(g, new THREE.CylinderGeometry(0.03, 0.03, w, 8), '#d8c3a5', 0, 0.13, 0); st.rotation.z = Math.PI / 2;
     [-0.54, -0.18, 0.18, 0.54].forEach((x) => addM(g, rbox(0.31, 0.24, 0.5, 0.08), '#8c3a17', x, 0.14, 0));
-    top = 0.27;
-  } else if (!neg) { // วุ้นกะทิ 2 ชั้น
+    return 0.27;
+  }
+  if (!savory) { // วุ้นกะทิ 2 ชั้น
     addM(g, rbox(w, 0.22, d, 0.05), '#37b24d', 0, 0.11, 0);
     addM(g, rbox(w, 0.14, d, 0.05), '#fffaf0', 0, 0.29);
-    top = 0.37;
-  } else { // เต้าหู้ทอด
-    addM(g, rbox(w, 0.34, d, 0.09), '#d98a2b', 0, 0.17);
-    top = 0.35;
+    return 0.37;
   }
-  // ป้ายพจน์ (อ่านง่ายเสมอ ไม่ขึ้นกับแสง)
-  // ป้ายอยู่ขอบหน้าของอาหาร เพื่อให้ยังเห็นตัวอาหาร
-  const tw = item.p === 0 ? 0.95 : item.p === 1 ? 1.2 : 1.3, td = item.p === 2 ? 0.58 : 0.5;
-  const tag = labelPlane(fmtCard(item), tw, td, { bg: neg ? '#e03131' : '#ffffff', fg: neg ? '#ffffff' : '#212529', font: 150, border: neg ? '#ffc9c9' : '#fab005', radius: 40 });
-  tag.position.set(0, top + 0.03, d / 2 - td * 0.15); g.add(tag);
+  addM(g, rbox(w, 0.34, d, 0.09), '#d98a2b', 0, 0.17); // เต้าหู้ทอด
+  return 0.35;
+}
+function makeSign(g0, v) {
+  const g = new THREE.Group(); g.position.z = -0.2; g0.add(g); // เลื่อนไปด้านหลัง ให้ป้ายด้านหน้าไม่บังรูปทรง
+  const metal = { metalness: 0.75, roughness: 0.28 };
+  if (v === '+') { // ช้อนกับส้อมวางไขว้เป็นรูป +
+    addM(g, rbox(0.7, 0.05, 0.08, 0.02), '#ced4da', 0, 0.1, 0, metal); // ด้ามช้อน (แนวนอน)
+    const bowl = addM(g, new THREE.SphereGeometry(0.15, 16, 10), '#dee2e6', 0.38, 0.1, 0, metal); bowl.scale.set(1.2, 0.35, 0.95);
+    addM(g, rbox(0.08, 0.05, 0.62, 0.02), '#ced4da', 0, 0.16, 0.04, metal); // ด้ามส้อม (แนวตั้ง)
+    addM(g, rbox(0.22, 0.05, 0.08, 0.02), '#dee2e6', 0, 0.16, -0.3, metal);
+    [-0.08, 0, 0.08].forEach((x) => addM(g, rbox(0.035, 0.04, 0.17, 0.01), '#dee2e6', x, 0.16, -0.41, metal)); // ซี่ส้อม
+    return 0.22;
+  }
+  // ตะเกียบคู่วางนอน เป็นรูป −
+  [-0.07, 0.07].forEach((z) => { const c = addM(g, new THREE.CylinderGeometry(0.03, 0.045, 0.86, 10), '#c8935a', 0, 0.06, z); c.rotation.z = Math.PI / 2; });
+  addM(g, rbox(0.2, 0.1, 0.3, 0.04), '#e03131', 0.3, 0.05, 0); // ที่วางตะเกียบ
+  return 0.14;
+}
+function makePiece(item, savory) {
+  const sign = item.t === 's';
+  const [w, d] = sign ? SIGN_SIZE : PIECE[Math.min(2, item.p)];
+  const g = new THREE.Group();
+  const top = sign ? makeSign(g, item.v) : makeFood(g, item.p, savory, w, d);
+  // ป้ายบอกค่า (อ่านง่ายเสมอ ไม่ขึ้นกับแสง) อยู่ขอบหน้า เพื่อให้ยังเห็นของ
+  const tw = sign ? 0.8 : item.p === 0 ? 1.05 : 1.3, td = sign ? 0.66 : 0.72;
+  const opt = sign
+    ? { bg: item.v === '-' ? '#e03131' : '#1c7ed6', fg: '#ffffff', font: 230, border: '#ffffff', radius: 60 }
+    : { bg: '#ffffff', fg: '#212529', font: 205, border: '#fab005', radius: 44 };
+  const tag = labelPlane(fmtPiece(item), tw, td, opt);
+  tag.position.set(0, top + 0.03, d / 2 - td * 0.2); g.add(tag);
   // พื้นที่แตะ (มองไม่เห็น) และวงแสงตอนถูกเลือก
   const hit = new THREE.Mesh(new THREE.BoxGeometry(w, top + 0.1, d), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = top / 2; g.add(hit);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.4, d + 0.4), new THREE.MeshBasicMaterial({ color: '#ffd43b', transparent: true, opacity: 0.55 }));
   glow.rotation.x = -Math.PI / 2; glow.position.y = 0.01; glow.visible = false; g.add(glow);
   g.userData.glow = glow;
   return g;
+}
+// คืนหน่วยความจำของวัตถุที่ไม่ใช้แล้ว (ไม่ลบพื้นผิวป้ายที่เก็บไว้ใช้ซ้ำ)
+function disposeTree(obj) {
+  obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { if (!m.userData?.keep) m.dispose(); }); });
+}
+
+// ---------- กระดานคำตอบ (ช่องเติมในวงเล็บ) ----------
+// ขนาดช่อง: เอกนามช่องใหญ่ · เครื่องหมายช่องเล็ก · วงเล็บ
+const BW = { m: 1.3, s: 0.8, o: 0.4, gap: 0.05 };
+function boardLayout(form, maxW) {
+  const ws = form.map((x) => (x.o ? BW.o : x.k === 's' ? BW.s : BW.m));
+  const total = ws.reduce((a, b) => a + b, 0) + BW.gap * (form.length - 1);
+  const k = Math.min(1, maxW / total);
+  let x = -total * k / 2;
+  return { k, cells: form.map((f, i) => { const w = ws[i] * k; const c = { ...f, x: x + w / 2, w }; x += w + BW.gap * k; return c; }) };
 }
 
 // ---------- ฉากสนามประลองครัว (ใช้ร่วมกัน) ----------
@@ -211,11 +249,11 @@ function makeConfetti(scene) {
 }
 
 // =====================================================================
-// ครัวของทีม (เครื่องนักเรียน)
+// ครัวของผู้เล่น (เครื่องนักเรียน)
 // =====================================================================
-// ผังครัวแบบแคบและลึก เพื่อให้เห็นชัดบนมือถือแนวตั้ง
-const SHELF_Z = -6.05, PASS_Z = -2.45, CS = 2.0;
-// รางสไลด์วัตถุดิบ 2 ราง เลื่อนจากขวาไปซ้าย วนจนกว่าจะเลือกวัตถุดิบที่ถูกครบ
+// ผังครัวแบบแคบและลึก เพื่อให้เห็นชัดบนมือถือแนวตั้ง: รางสไลด์ด้านบน กระดานคำตอบด้านล่าง
+const SHELF_Z = -6.05, BOARD_Z = -1.45, SLOT_SCALE = 0.8;
+// รางสไลด์วัตถุดิบ 2 ราง เลื่อนจากขวาไปซ้าย วนจนกว่าจะเลือกชิ้นที่ถูกครบ
 const BELT_Z = [-7.1, -5.0], BELT_LOOP = 11, BELT_SPEED = 0.85, BELT_SHOW = 3.55;
 function stripeTex() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
@@ -235,14 +273,14 @@ export function createKitchen(container) {
   addLights(scene, 0.55);
   const confetti = makeConfetti(scene);
 
-  // สนาม: พื้น วงแหวนไฟ อัฒจันทร์ ลำแสงสปอตไลต์
+  // สนาม: พื้น วงแหวนไฟ อัฒจันทร์ สปอตไลต์
   arenaFloor(scene, 30);
   const stands = makeStands(9.6, 5, Math.PI * 0.85, Math.PI / 2, 24); stands.position.z = -2.6; scene.add(stands);
   [-5, 5].forEach((x) => { const sp = new THREE.SpotLight('#fff1d6', 0.9, 0, 0.5, 0.7, 0); sp.position.set(x, 15, 3); sp.target.position.set(0, 0, -1); scene.add(sp, sp.target); });
 
-  // สถานีทำอาหาร: เคาน์เตอร์สแตนเลส แท่นวัตถุดิบ ช่องส่งของ
-  const counter = box(9, 0.4, 17, '#8a94a3', 0.15); counter.material.metalness = 0.35; counter.material.roughness = 0.35; counter.position.set(0, -0.35, -2.6); scene.add(counter);
-  const trim = box(9.3, 0.12, 17.3, '#ff922b', 0.06); trim.material.emissive = new THREE.Color('#ff922b'); trim.material.emissiveIntensity = 0.6; trim.position.set(0, -0.5, -2.6); scene.add(trim);
+  // สถานีทำอาหาร: เคาน์เตอร์สแตนเลส แท่นวัตถุดิบ
+  const counter = box(9, 0.4, 10.8, '#8a94a3', 0.15); counter.material.metalness = 0.35; counter.material.roughness = 0.35; counter.position.set(0, -0.35, -5.35); scene.add(counter);
+  const trim = box(9.3, 0.12, 11.1, '#ff922b', 0.06); trim.material.emissive = new THREE.Color('#ff922b'); trim.material.emissiveIntensity = 0.6; trim.position.set(0, -0.5, -5.35); scene.add(trim);
   const shelf = box(8.2, 0.2, 5.4, '#4a2f22', 0.08); shelf.position.set(0, -0.12, SHELF_Z); scene.add(shelf);
   const shelfRim = box(8.5, 0.1, 5.7, '#fab005', 0.05); shelfRim.material.emissive = new THREE.Color('#fab005'); shelfRim.material.emissiveIntensity = 0.35; shelfRim.position.set(0, -0.2, SHELF_Z); scene.add(shelfRim);
   // รางสไลด์ + อุโมงค์ทางเข้า (ขวา) และทางออก (ซ้าย)
@@ -258,61 +296,65 @@ export function createKitchen(container) {
   });
   fontsReady.then(() => {
     const arrow = labelPlane('⬅ ⬅ ⬅', 2.2, 0.5, { bg: null, fg: '#fab005', font: 130 }); arrow.position.set(0, 0.07, (BELT_Z[0] + BELT_Z[1]) / 2); scene.add(arrow);
+    const hint = labelPlane('⬇ ลากมาเติมในวงเล็บ ⬇', 4.6, 0.5, { bg: 'rgba(20,15,34,0.55)', fg: '#ffe066', font: 120, radius: 60 }); hint.position.set(0, -0.12, -3.0); scene.add(hint);
   });
   let beltPos = 0, beltSpeed = BELT_SPEED, beltMult = 1;
-  const pass = box(7.4, 0.14, 1.6, '#e9ecef', 0.06); pass.material.metalness = 0.3; pass.position.set(0, -0.1, PASS_Z); scene.add(pass);
-  fontsReady.then(() => { const passSign = labelPlane('⬇ ช่องส่งของ ⬇', 4.2, 0.8, { bg: null, fg: '#868e96', font: 130 }); passSign.position.set(0, 0.0, PASS_Z); scene.add(passSign); });
   // ป้ายไฟ LED แสดงชื่อเมนู
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.1), new THREE.MeshBasicMaterial({ transparent: true }));
   banner.position.set(0, 1.5, -9.9); banner.rotation.x = -0.35; scene.add(banner);
   const setBanner = (o) => { banner.material.map = bannerTex('🏟️ สนามประลองครัว', o ? `${o.menuType === 'savory' ? '🍲' : '🍮'} ${o.menu || ''}` : 'พร้อมประลอง!', o ? (o.menuType === 'savory' ? 'เมนูของคาว' : 'เมนูของหวาน') : ''); banner.material.needsUpdate = true; };
   fontsReady.then(() => setBanner(state.order));
 
-
   const zones = [];
-  const zoneMat = new THREE.MeshBasicMaterial({ visible: false });
+  const zoneMat = new THREE.MeshBasicMaterial({ visible: false }); zoneMat.userData.keep = true;
   const addZone = (w, d, x, z, key) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), zoneMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); m.userData.zone = key; scene.add(m); zones.push(m); return m; };
   addZone(7.4, 5.4, 0, SHELF_Z, 'pantry');
-  addZone(7.4, 1.6, 0, PASS_Z, 'counter');
 
-  let trayGroup = null, cellZones = [], tags = {}, cellCenters = {}, cellMeshes = {};
+  let boardGroup = null, slotZones = [], slotCenters = {}, slotMeshes = {}, slotScale = SLOT_SCALE;
   const pieces = new Map(); // id -> group
-  let state = { order: null, headers: {}, selected: null };
+  let state = { order: null, selected: null };
   let orderId = null;
   const handlers = {};
   const emit = (ev, ...a) => (handlers[ev] || []).forEach((f) => f(...a));
+  const SLOT_COLOR = { m: '#efe6d2', s: '#d0ebff' }, SLOT_HOVER = '#d3f9d8';
 
-  function buildTray(order) {
-    if (trayGroup) { scene.remove(trayGroup); cellZones.forEach((z) => { const i = zones.indexOf(z); if (i >= 0) zones.splice(i, 1); }); }
-    trayGroup = new THREE.Group(); scene.add(trayGroup);
-    cellZones = []; tags = {}; cellCenters = {}; cellMeshes = {};
-    const { nr, nc } = order;
-    const TZ = nr === 2 ? 1.55 : 0.85;
-    const left = -nc * CS / 2, top = TZ - nr * CS / 2;
-    const base = box(nc * CS + 0.5, 0.3, nr * CS + 0.5, '#343a40', 0.15); base.position.set(0, -0.05, TZ); trayGroup.add(base);
-    for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
-      const x = left + CS * (j + 0.5), z = top + CS * (i + 0.5);
-      const cell = box(CS - 0.18, 0.08, CS - 0.18, '#efe6d2', 0.08); cell.position.set(x, 0.12, z); trayGroup.add(cell);
-      cellMeshes[`${i}-${j}`] = cell;
-      const zm = new THREE.Mesh(new THREE.PlaneGeometry(CS - 0.1, CS - 0.1), zoneMat); zm.rotation.x = -Math.PI / 2; zm.position.set(x, 0.2, z); zm.userData.zone = `cell:${i}-${j}`;
-      trayGroup.add(zm); zones.push(zm); cellZones.push(zm);
-      cellCenters[`${i}-${j}`] = [x, z];
-    }
-    const mkTag = (key, x, z, w, d) => {
-      const t = box(w, 0.22, d, '#ffffff', 0.1); t.position.set(x, 0.0, z); t.userData.header = key; trayGroup.add(t);
-      const lab = labelPlane('?', w * 0.92, d * 0.92, { bg: null, fg: '#1c7ed6', font: 140 }); lab.position.set(x, 0.12, z); lab.userData.header = key; trayGroup.add(lab);
-      tags[key] = { body: t, lab, w: w * 0.92, d: d * 0.92 };
-    };
-    for (let i = 0; i < nr; i++) mkTag('r' + i, left - 0.95, top + CS * (i + 0.5), 1.35, 1.1);
-    for (let j = 0; j < nc; j++) mkTag('c' + j, left + CS * (j + 0.5), top - 0.62, 1.6, 0.85);
-    const times = labelPlane('×', 0.6, 0.6, { bg: null, fg: '#868e96', font: 200 }); times.position.set(left - 0.95, 0.05, top - 0.62); trayGroup.add(times);
+  // กระดานคำตอบ: ช่องเติมเอกนาม ช่องเติมเครื่องหมาย และวงเล็บ ตามรูปแบบคำตอบของจานนี้
+  function buildBoard(order) {
+    if (boardGroup) { scene.remove(boardGroup); slotZones.forEach((z) => { const i = zones.indexOf(z); if (i >= 0) zones.splice(i, 1); }); disposeTree(boardGroup); }
+    boardGroup = new THREE.Group(); scene.add(boardGroup);
+    slotZones = []; slotCenters = {}; slotMeshes = {};
+    const L = boardLayout(order.form || [], 8.2);
+    slotScale = SLOT_SCALE * L.k;
+    const base = box(8.8, 0.3, 2.1, '#3b2a20', 0.15); base.position.set(0, -0.05, BOARD_Z); boardGroup.add(base);
+    const rim = box(9.0, 0.1, 2.3, '#fab005', 0.05); rim.material.emissive = new THREE.Color('#fab005'); rim.material.emissiveIntensity = 0.35; rim.position.set(0, -0.15, BOARD_Z); boardGroup.add(rim);
+    L.cells.forEach((c) => {
+      if (c.o) {
+        const br = labelPlane(c.o, c.w * 1.5, 1.7, { bg: null, fg: '#ffd43b', font: 520 }); br.position.set(c.x, 0.13, BOARD_Z); boardGroup.add(br);
+        return;
+      }
+      let plate;
+      if (c.k === 's') { // ช่องเครื่องหมาย: จานรองกลม
+        plate = new THREE.Mesh(new THREE.CylinderGeometry(c.w / 2, c.w / 2 - 0.04, 0.08, 28), new THREE.MeshStandardMaterial({ color: SLOT_COLOR.s, roughness: 0.5 }));
+        plate.position.set(c.x, 0.14, BOARD_Z);
+        const hint = labelPlane('+ −', c.w * 0.9, 0.42, { bg: null, fg: '#74c0fc', font: 150 }); hint.position.set(c.x, 0.19, BOARD_Z + 0.42); boardGroup.add(hint);
+      } else { // ช่องเอกนาม: จานสี่เหลี่ยม
+        plate = box(c.w - 0.06, 0.08, 1.6, SLOT_COLOR.m, 0.08); plate.position.set(c.x, 0.14, BOARD_Z);
+      }
+      plate.receiveShadow = true; boardGroup.add(plate);
+      slotMeshes[c.s] = { mesh: plate, k: c.k };
+      const zm = new THREE.Mesh(new THREE.PlaneGeometry(c.w + BW.gap * L.k, 1.8), zoneMat); zm.rotation.x = -Math.PI / 2; zm.position.set(c.x, 0.2, BOARD_Z); zm.userData.zone = `slot:${c.s}`;
+      boardGroup.add(zm); zones.push(zm); slotZones.push(zm);
+      slotCenters[c.s] = [c.x, BOARD_Z - 0.05];
+    });
   }
 
   function rebuild(order) {
-    pieces.forEach((g) => scene.remove(g)); pieces.clear();
-    buildTray(order);
-    Object.entries(order.pantry).forEach(([id, it]) => {
-      const g = makePiece(it); g.userData.itemId = id;
+    pieces.forEach((g) => { scene.remove(g); disposeTree(g); }); pieces.clear();
+    if (drag) drag = null;
+    buildBoard(order);
+    const savory = order.menuType === 'savory';
+    Object.entries(order.pantry || {}).forEach(([id, it]) => {
+      const g = makePiece(it, savory); g.userData.itemId = id;
       g.traverse((o) => { o.userData.itemId = id; });
       scene.add(g); pieces.set(id, g);
     });
@@ -320,14 +362,7 @@ export function createKitchen(container) {
   }
 
   function targetFor(id, it, ids) {
-    if (it.loc && it.loc.startsWith('cell:')) { const c = cellCenters[it.loc.slice(5)]; if (c) return [c[0], 0.3, c[1]]; }
-    if (it.loc === 'counter') {
-      const onCounter = ids.filter((k) => state.order.pantry[k].loc === 'counter');
-      const n = onCounter.length, i = onCounter.indexOf(id);
-      if (n <= 4) return [(i - (n - 1) / 2) * 1.75, 0.15, PASS_Z];
-      const row = i < 4 ? 0 : 1, m = row ? n - 4 : 4, c = row ? i - 4 : i;
-      return [(c - (m - 1) / 2) * 1.45, 0.15, PASS_Z - 0.4 + row * 0.8];
-    }
+    if (it.loc && it.loc.startsWith('slot:')) { const c = slotCenters[it.loc.slice(5)]; if (c) return [c[0], 0.2, c[1]]; }
     return beltSpot(ids.indexOf(id), ids.length);
   }
   // ตำแหน่งบนรางสไลด์ ณ ขณะนี้ (ช่องประจำของแต่ละชิ้นไม่เปลี่ยน ชิ้นที่ถูกหยิบไปจะเว้นช่องว่างไว้)
@@ -339,34 +374,28 @@ export function createKitchen(container) {
   }
   function layout(snap = false) {
     if (!state.order) return;
-    const ids = Object.keys(state.order.pantry);
+    const P = state.order.pantry || {};
+    const ids = Object.keys(P);
     ids.forEach((id) => {
       const g = pieces.get(id); if (!g || g === drag?.g) return;
-      const it = state.order.pantry[id];
+      const it = P[id];
       const [x, y, z] = targetFor(id, it, ids);
       const sel = state.selected === id;
       g.userData.target = new THREE.Vector3(x, y + (sel ? 0.55 : 0), z);
       g.userData.onBelt = (it.loc || 'pantry') === 'pantry';
       if (!g.userData.onBelt) g.visible = true;
-      const crowded = it.loc === 'counter' && ids.filter((k) => state.order.pantry[k].loc === 'counter').length > 4;
-      g.userData.scale = crowded ? 0.6 : 1;
+      g.userData.scale = g.userData.onBelt ? 1 : slotScale;
       g.userData.glow.visible = sel;
       if (snap) { g.position.copy(g.userData.target); g.scale.setScalar(g.userData.scale); }
-    });
-  }
-  function setHeaders(headers) {
-    Object.entries(tags).forEach(([key, t]) => {
-      const term = parseTerm(headers?.[key]);
-      setPlaneText(t.lab, term ? fmtTerm(term) : '?', t.w, t.d, { bg: null, fg: term ? '#1864ab' : '#adb5bd', font: 140 });
     });
   }
 
   // ---------- กล้อง ----------
   // แต่ละมุมมองกำหนดความกว้าง (W) และความลึก (D) ที่ต้องเห็นทั้งหมด กล้องจะถอยให้พอดีจอทุกขนาด
   const VIEWS = {
-    all: { look: [0, 0, -4.2], dir: [0, 1, 0.95], W: 8.6, D: 15.5 },
-    pantry: { look: [0, 0, -4.7], dir: [0, 1, 0.42], W: 7.8, D: 7.6 },
-    tray: { look: [0, 0, 0.2], dir: [0, 1, 0.22], W: 7.6, D: 7.4 },
+    all: { look: [0, 0, -4.9], dir: [0, 1, 0.9], W: 9.1, D: 9.0 },
+    pantry: { look: [0, 0, -5.9], dir: [0, 1, 0.42], W: 7.8, D: 5.8 },
+    tray: { look: [0, 0, BOARD_Z], dir: [0, 1, 0.32], W: 9.2, D: 3.4 },
   };
   let view = 'all';
   const camPos = new THREE.Vector3(0, 20, 10), camLook = new THREE.Vector3(0, 0, -2.9);
@@ -395,59 +424,66 @@ export function createKitchen(container) {
   let canDrag = () => false;
   const setNdc = (e) => { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
   const hitPiece = () => { const hs = ray.intersectObjects([...pieces.values()].filter((g) => g.visible), true); return hs.length ? hs[0].object.userData.itemId : null; };
-  const hitZone = () => { const hs = ray.intersectObjects(zones, false); const cell = hs.find((h) => h.object.userData.zone.startsWith('cell:')); return (cell || hs[0])?.object.userData.zone || null; };
-  const hitHeader = () => { if (!trayGroup) return null; const hs = ray.intersectObjects(trayGroup.children, false); const h = hs.find((x) => x.object.userData.header); return h ? h.object.userData.header : null; };
+  const hitZone = () => { const hs = ray.intersectObjects(zones, false); const sl = hs.find((h) => h.object.userData.zone.startsWith('slot:')); return (sl || hs[0])?.object.userData.zone || null; };
+  const paintSlots = (z) => Object.entries(slotMeshes).forEach(([k, s]) => s.mesh.material.color.set(z === 'slot:' + k ? SLOT_HOVER : SLOT_COLOR[s.k]));
   const el = renderer.domElement;
-  el.addEventListener('pointerdown', (e) => {
+  // ยกเลิกการลากค้าง (เช่น นิ้วหลุดจากจอ สลับแอป หรือระบบแย่งการแตะ) ให้ชิ้นกลับที่เดิม
+  function cancelDrag() { if (!drag) return; drag = null; paintSlots(null); layout(); }
+  const safe = (f) => (e) => { try { f(e); } catch (err) { console.error(err); drag = null; } };
+  el.addEventListener('pointerdown', safe((e) => {
+    if (drag) cancelDrag();
     setNdc(e);
     const id = hitPiece();
     if (id && canDrag(id)) {
-      drag = { id, g: pieces.get(id), x: e.clientX, y: e.clientY, moved: false };
-      el.setPointerCapture(e.pointerId);
+      drag = { id, g: pieces.get(id), x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* บางเครื่องไม่รองรับ */ }
       return;
     }
-    const hk = hitHeader();
-    if (hk) { emit('tapHeader', hk); return; }
     if (id) { emit('tapPiece', id); return; }
     const z = hitZone();
     if (z) emit('tapZone', z);
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+  }));
+  el.addEventListener('pointermove', safe((e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) drag.moved = true;
     if (!drag.moved) return;
     setNdc(e);
     const p = new THREE.Vector3();
     if (ray.ray.intersectPlane(dragPlane, p)) { drag.g.position.set(p.x, 0.9, p.z); }
-    const z = hitZone();
-    Object.entries(cellMeshes).forEach(([k, m]) => m.material.color.set(z === 'cell:' + k ? '#d3f9d8' : '#efe6d2'));
-  });
-  const endDrag = (e) => {
-    if (!drag) return;
+    paintSlots(hitZone());
+  }));
+  const endDrag = safe((e) => {
+    if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pid)) return;
     const d = drag; drag = null;
-    Object.values(cellMeshes).forEach((m) => m.material.color.set('#efe6d2'));
-    if (d.moved) { setNdc(e); const z = hitZone(); if (z) emit('drop', d.id, z); }
-    else emit('tapPiece', d.id);
+    paintSlots(null);
+    if (e.type === 'pointerup') {
+      if (d.moved) { setNdc(e); const z = hitZone(); if (z) emit('drop', d.id, z); }
+      else emit('tapPiece', d.id);
+    }
     layout();
-  };
+  });
   el.addEventListener('pointerup', endDrag);
   el.addEventListener('pointercancel', endDrag);
+  el.addEventListener('lostpointercapture', endDrag);
+  window.addEventListener('blur', cancelDrag);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelDrag(); });
+  // ภาพ 3 มิติหลุดเมื่อสลับแอปบางเครื่อง: ขอให้เบราว์เซอร์คืนให้ แล้ววาดต่อ
+  el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelDrag(); });
 
   // ---------- วนเรนเดอร์ ----------
   const clock = new THREE.Clock();
   let alive = true, shakeT = 0;
-  function loop() {
-    if (!alive) return;
+  function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const d = desired();
     camPos.lerp(d.pos, 0.08); camLook.lerp(d.look, 0.08);
     camera.position.copy(camPos);
     if (shakeT > 0) { shakeT -= dt; camera.position.x += Math.sin(shakeT * 60) * 0.12; }
     camera.lookAt(camLook);
-    // รางเลื่อนต่อไปจนกว่าวัตถุดิบที่ถูกจะถูกหยิบออกครบ แล้วค่อย ๆ หยุด
+    // รางเลื่อนต่อไปจนกว่าชิ้นที่ถูกจะถูกหยิบออกครบ แล้วค่อย ๆ หยุด
     if (state.order) {
-      const P = state.order.pantry;
-      const want = Object.values(P).some((it) => it.cell && (it.loc || 'pantry') === 'pantry') ? BELT_SPEED * beltMult : 0;
+      const P = state.order.pantry || {};
+      const want = Object.values(P).some((it) => it.slot && (it.loc || 'pantry') === 'pantry') ? BELT_SPEED * beltMult : 0;
       beltSpeed += (want - beltSpeed) * Math.min(1, dt * 2);
       if (want === 0 && beltSpeed < 0.02) beltSpeed = 0;
       beltPos += beltSpeed * dt;
@@ -463,25 +499,29 @@ export function createKitchen(container) {
       });
     }
     pieces.forEach((g) => {
-      if (g === drag?.g || !g.userData.target || g.userData.onBelt) return;
-      g.position.lerp(g.userData.target, 0.22);
+      if (g === drag?.g || !g.userData.target) return;
+      if (!g.userData.onBelt) g.position.lerp(g.userData.target, 0.22);
       const s = g.scale.x + ((g.userData.scale || 1) - g.scale.x) * 0.2; g.scale.setScalar(s);
     });
     if (state.selected && pieces.get(state.selected)) pieces.get(state.selected).rotation.y = Math.sin(clock.elapsedTime * 5) * 0.06;
     confetti.update(dt);
     stands.userData.update(clock.elapsedTime, cheerT > 0); if (cheerT > 0) cheerT -= dt;
     renderer.render(scene, camera);
+  }
+  // ถ้าเฟรมใดผิดพลาด ให้วาดเฟรมต่อไปได้เสมอ (ไม่ให้ฉากค้างจนต้องเปิดแอปใหม่)
+  function loop() {
+    if (!alive) return;
+    try { frame(); } catch (err) { console.error(err); }
     requestAnimationFrame(loop);
   }
   let cheerT = 0;
   loop();
 
   const api = {
-    // ตำแหน่งบนจอของวัตถุดิบ/โซน/ป้าย (ใช้ตรวจสอบและช่วยแนะนำ)
+    // ตำแหน่งบนจอของชิ้น/โซน (ใช้ตรวจสอบและช่วยแนะนำ)
     screenOf(key) {
       let p = null;
       if (pieces.has(key)) p = pieces.get(key).position.clone();
-      else if (tags[key]) p = tags[key].body.position.clone();
       else { const z = zones.find((m) => m.userData.zone === key); if (z) p = z.getWorldPosition(new THREE.Vector3()); }
       if (!p) return null;
       camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld();
@@ -494,18 +534,16 @@ export function createKitchen(container) {
     setView(v) { view = v; },
     setBeltSpeed(m) { beltMult = m; },
     getView() { return view; },
-    setState({ order, headers, selected }) {
+    setState({ order, selected }) {
       if (!order) return;
-      state = { order, headers: headers || {}, selected };
+      state = { order, selected };
       if (order.id !== orderId) { orderId = order.id; rebuild(order); setBanner(order); }
       else {
-        // กรณีวัตถุดิบเปลี่ยน (ไม่น่าเกิด) ให้สร้างใหม่
-        if (Object.keys(order.pantry).some((k) => !pieces.has(k))) rebuild(order);
+        if (Object.keys(order.pantry || {}).some((k) => !pieces.has(k))) rebuild(order);
         layout();
       }
-      setHeaders(state.headers);
     },
-    celebrate() { confetti.burst(new THREE.Vector3(0, 1, 1.5), 90); cheerT = 2.5; },
+    celebrate() { confetti.burst(new THREE.Vector3(0, 1, BOARD_Z + 0.5), 90); cheerT = 2.5; },
     shake() { shakeT = 0.4; },
     dispose() { alive = false; ro.disconnect(); renderer.dispose(); el.remove(); },
   };
@@ -515,9 +553,8 @@ export function createKitchen(container) {
 }
 
 // =====================================================================
-// ภาพรวมทุกทีม (จอหน้าห้อง)
+// ภาพรวมทุกครัว (จอหน้าห้อง / หน้าชมการแข่งขัน)
 // =====================================================================
-const OCS = 1.55;
 export function createOverview(container) {
   const renderer = makeRenderer(container);
   const scene = new THREE.Scene();
@@ -527,40 +564,39 @@ export function createOverview(container) {
   addLights(scene, 0.8);
   const confetti = makeConfetti(scene);
   arenaFloor(scene, 40);
-  // ลำแสงสปอตไลต์กวาดไปมา และอัฒจันทร์ (สร้างใหม่เมื่อจำนวนทีมเปลี่ยน)
+  // ลำแสงสปอตไลต์กวาดไปมา และอัฒจันทร์ (สร้างใหม่เมื่อจำนวนครัวเปลี่ยน)
   const beams = ['#fff3bf', '#ffd8a8', '#d0bfff'].map((c, i) => { const b = makeBeam(c, 22, 3); b.material.opacity = 0.075; b.position.set((i - 1) * 9, 21, -6); scene.add(b); return b; });
   let stands = null, standsKey = '';
   let cheerT = 0;
 
-  const groups = new Map(); // teamId -> { g, orderId, cells, tags, plates, served }
+  const groups = new Map(); // teamId -> { g, orderId, slots, plates, served }
   let layoutInfo = { cols: 1, rows: 1, n: 0 };
-  const SP = 9.5;
+  const SP = 9.5, OB_Z = -0.45;
 
   function buildTeam(t) {
     const g = new THREE.Group();
-    // สถานีทำอาหาร: ฐานสีประจำทีม ท็อปสแตนเลส ขอบไฟ
+    // สถานีทำอาหาร: ฐานสีประจำผู้เล่น ท็อปสแตนเลส ขอบไฟ
     const base = box(8, 0.5, 7.6, t.color, 0.3); base.position.y = -0.3; g.add(base);
     const top = box(7.6, 0.1, 7.2, '#aeb6c2', 0.2); top.material.metalness = 0.35; top.material.roughness = 0.35; top.position.y = 0.0; g.add(top);
     const glowRim = box(8.3, 0.08, 7.9, t.color, 0.04); glowRim.material.emissive = new THREE.Color(t.color); glowRim.material.emissiveIntensity = 0.7; glowRim.position.y = -0.52; g.add(glowRim);
     const sign = standSign(`${t.emoji} ${t.name}`, 6, 1.1, { bg: t.color, fg: '#fff', font: 120 }); sign.position.set(0, 2.9, -3.9); g.add(sign);
-    const info = { g, orderId: null, trayG: null, cells: {}, tags: {}, plates: [], served: 0, chefs: null, membersKey: '' };
+    const info = { g, orderId: null, boardG: null, slots: {}, plates: [], served: 0, chefs: null, membersKey: '' };
     scene.add(g);
     return info;
   }
-  function buildTray(info, order) {
-    if (info.trayG) info.g.remove(info.trayG);
-    const tg = new THREE.Group(); info.trayG = tg; info.g.add(tg);
-    info.cells = {}; info.tags = {};
-    const { nr, nc } = order;
-    const left = -nc * OCS / 2 - 0.6, TZ = 0.4, top = TZ - nr * OCS / 2;
-    const base = box(nc * OCS + 0.35, 0.22, nr * OCS + 0.35, '#343a40', 0.1); base.position.set(left + nc * OCS / 2, 0.12, TZ); tg.add(base);
-    for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
-      const x = left + OCS * (j + 0.5), z = top + OCS * (i + 0.5);
-      const lab = labelPlane('', OCS - 0.14, OCS - 0.14, { bg: '#efe6d2', fg: '#343a40' }); lab.position.set(x, 0.25, z); tg.add(lab);
-      info.cells[`${i}-${j}`] = lab;
-    }
-    for (let i = 0; i < nr; i++) { const l = labelPlane('?', 1.0, 0.8, { bg: '#ffffff', fg: '#1864ab' }); l.position.set(left - 0.65, 0.2, top + OCS * (i + 0.5)); tg.add(l); info.tags['r' + i] = l; }
-    for (let j = 0; j < nc; j++) { const l = labelPlane('?', 1.2, 0.6, { bg: '#ffffff', fg: '#1864ab' }); l.position.set(left + OCS * (j + 0.5), 0.2, top - 0.5); tg.add(l); info.tags['c' + j] = l; }
+  // กระดานคำตอบย่อ: แสดงสิ่งที่ผู้เล่นเติมในวงเล็บอยู่ตอนนี้
+  function buildBoard(info, order) {
+    if (info.boardG) { info.g.remove(info.boardG); disposeTree(info.boardG); }
+    const bg = new THREE.Group(); info.boardG = bg; info.g.add(bg);
+    info.slots = {};
+    const L = boardLayout(order.form || [], 7.0);
+    const base = box(7.4, 0.22, 1.7, '#3b2a20', 0.1); base.position.set(0, 0.12, OB_Z); bg.add(base);
+    L.cells.forEach((c) => {
+      if (c.o) { const br = labelPlane(c.o, c.w * 1.6, 1.4, { bg: null, fg: '#ffd43b', font: 230 }); br.position.set(c.x, 0.25, OB_Z); bg.add(br); return; }
+      const w = c.k === 's' ? c.w : c.w - 0.06, d = c.k === 's' ? 0.8 : 1.2;
+      const lab = labelPlane('', w, d, { bg: '#efe6d2', fg: '#343a40' }); lab.position.set(c.x, 0.25, OB_Z); bg.add(lab);
+      info.slots[c.s] = { lab, w, d };
+    });
   }
   function setChefs(info, members) {
     const key = members.map((m) => m.name + m.bot).join('|');
@@ -584,19 +620,19 @@ export function createOverview(container) {
   }
   function setPlates(info, served) {
     while (info.plates.length < Math.min(served, 14)) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 0.1, 24), new THREE.MeshStandardMaterial({ color: '#ffffff' }));
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.38, 0.1, 24), new THREE.MeshStandardMaterial({ color: '#ffffff' }));
       p.castShadow = true;
       const n = info.plates.length;
-      // วางจานเรียงบนเคาน์เตอร์ 2 แถว × 5 จาน เกินจากนั้นซ้อนขึ้นไป
+      // วางจานเรียงด้านหน้า 2 แถว × 5 จาน เกินจากนั้นซ้อนขึ้นไป
       const slot = Math.min(n, 9), extra = Math.max(0, n - 9);
       p.userData.baseY = 0.12 + extra * 0.14; p.userData.drop = 1.2;
       // อาหารบนจาน: สลับของหวานกับของคาว
-      const food = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: ['#40c057', '#f2b33d', '#c2410c', '#fffaf0', '#a63d23'][n % 5] }));
+      const food = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: ['#40c057', '#f2b33d', '#c2410c', '#fffaf0', '#a63d23'][n % 5] }));
       food.position.y = 0.06; food.scale.y = 0.55; p.add(food);
-      p.position.set(2.35 + (slot % 2) * 1.2, p.userData.baseY + 1.2, -1.6 + Math.floor(slot / 2) * 1.0);
+      p.position.set(-3.0 + (slot % 5) * 1.05, p.userData.baseY + 1.2, 1.55 + Math.floor(slot / 5) * 1.0);
       info.g.add(p); info.plates.push(p);
     }
-    if (!info.count) { info.count = labelPlane('', 1.6, 0.7, { bg: null, fg: '#e8590c', font: 150 }); info.count.position.set(2.95, 0.06, 3.25); info.g.add(info.count); }
+    if (!info.count) { info.count = labelPlane('', 1.6, 0.7, { bg: null, fg: '#e8590c', font: 150 }); info.count.position.set(2.85, 0.06, 2.05); info.g.add(info.count); }
     setPlaneText(info.count, `🍽️ ${served}`, 1.6, 0.7, { bg: null, fg: '#e8590c', font: 150 });
   }
 
@@ -609,8 +645,7 @@ export function createOverview(container) {
 
   const clock = new THREE.Clock();
   let alive = true;
-  function loop() {
-    if (!alive) return;
+  function frame() {
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     const { cols, rows } = layoutInfo;
     const wSpan = cols * SP, hSpan = rows * SP;
@@ -629,10 +664,18 @@ export function createOverview(container) {
     beams.forEach((b, i) => { b.rotation.z = Math.sin(t * 0.5 + i * 2.1) * 0.35; b.rotation.x = Math.cos(t * 0.4 + i) * 0.2; });
     if (stands) stands.userData.update(t, cheerT > 0); if (cheerT > 0) cheerT -= dt;
     renderer.render(scene, camera);
+  }
+  function loop() {
+    if (!alive) return;
+    try { frame(); } catch (err) { console.error(err); }
     requestAnimationFrame(loop);
   }
   loop();
+  renderer.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault());
 
+  const slotStyle = (it, savory) => (it.t === 's'
+    ? { bg: it.v === '-' ? '#e03131' : '#1c7ed6', fg: '#ffffff', font: 190 }
+    : { bg: savory ? '#ffc078' : '#b2f2bb', fg: '#343a40', font: 150 });
   let lastList = null;
   fontWatchers.add(() => { groups.forEach((info) => scene.remove(info.g)); groups.clear(); if (lastList) api.setTeams(lastList); });
   const api = {
@@ -656,18 +699,12 @@ export function createOverview(container) {
         info.g.position.x = (c - (cols - 1) / 2) * SP;
         info.g.position.z = (r - (rows - 1) / 2) * SP;
         info.pos = info.g.position.clone();
-        if (t.order && t.order.id !== info.orderId) { info.orderId = t.order.id; buildTray(info, t.order); }
+        if (t.order && t.order.id !== info.orderId) { info.orderId = t.order.id; buildBoard(info, t.order); }
         if (t.order) {
-          const filled = {};
-          Object.values(t.order.pantry || {}).forEach((it) => { if (it.loc?.startsWith('cell:')) filled[it.loc.slice(5)] = it; });
-          Object.entries(info.cells).forEach(([k, m]) => {
-            const it = filled[k];
-            setPlaneText(m, it ? fmtCard(it) : '', OCS - 0.14, OCS - 0.14, it ? { bg: pieceColor(it), fg: it.k < 0 ? '#fff' : '#343a40' } : { bg: '#efe6d2', fg: '#343a40' });
-          });
-          Object.entries(info.tags).forEach(([k, m]) => {
-            const term = parseTerm(t.headers?.[k]);
-            const isRow = k[0] === 'r';
-            setPlaneText(m, term ? fmtTerm(term) : '?', isRow ? 1.0 : 1.2, isRow ? 0.8 : 0.6, { bg: '#ffffff', fg: term ? '#1864ab' : '#adb5bd' });
+          const at = placed(t.order), savory = t.order.menuType === 'savory';
+          Object.entries(info.slots).forEach(([k, s]) => {
+            const it = at[k];
+            setPlaneText(s.lab, it ? fmtPiece(it) : '', s.w, s.d, it ? slotStyle(it, savory) : { bg: '#efe6d2', fg: '#343a40' });
           });
         }
         setChefs(info, t.members || []);

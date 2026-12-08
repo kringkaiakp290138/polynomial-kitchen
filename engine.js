@@ -18,8 +18,8 @@ export const MENUS = {
   sweet: ['ข้าวเหนียวมะม่วง', 'บัวลอยไข่หวาน', 'ทับทิมกรอบ', 'ลอดช่องน้ำกะทิ', 'ขนมชั้นใบเตย', 'ทองหยิบฝอยทอง', 'กล้วยบวชชี', 'ขนมครกใบเตย', 'สังขยาฟักทอง', 'ลูกชุบผลไม้'],
   savory: ['ต้มยำกุ้ง', 'ผัดไทยกุ้งสด', 'แกงเขียวหวานไก่', 'ข้าวมันไก่', 'ส้มตำไทย', 'ผัดกะเพราหมูกรอบ', 'แกงมัสมั่นเนื้อ', 'ข้าวซอยไก่', 'หมูปิ้งข้าวเหนียว', 'ต้มข่าไก่'],
 };
-function menuOf(cells) {
-  const type = cells.some((t) => t.k < 0) ? 'savory' : 'sweet';
+function menuOf(poly) {
+  const type = poly.some((c) => c < 0) ? 'savory' : 'sweet';
   return { menuType: type, menu: MENUS[type][Math.floor(Math.random() * MENUS[type].length)] };
 }
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -34,7 +34,7 @@ export function fmtTerm(t, lead = true) {
   if (!t) return '';
   const { k, p } = t;
   const abs = Math.abs(k);
-  const xs = p === 0 ? '' : p === 1 ? 'x' : 'x²';
+  const xs = p === 0 ? '' : p === 1 ? 'x' : p === 2 ? 'x²' : p === 3 ? 'x³' : 'x⁴';
   const num = p > 0 && abs === 1 ? '' : String(abs);
   if (lead) return (k < 0 ? MINUS : '') + num + xs;
   return (k < 0 ? ` ${MINUS} ` : ' + ') + num + xs;
@@ -43,7 +43,7 @@ export function fmtTerm(t, lead = true) {
 export function fmtCard(t) { return (t.k > 0 && t.p < 2 ? '+' : '') + fmtTerm(t, true); }
 export function fmtPoly(c) {
   const terms = [];
-  for (let p = 2; p >= 0; p--) if (c[p]) terms.push({ k: c[p], p });
+  for (let p = c.length - 1; p >= 0; p--) if (c[p]) terms.push({ k: c[p], p });
   if (!terms.length) return '0';
   return terms.map((t, i) => fmtTerm(t, i === 0)).join('');
 }
@@ -53,13 +53,13 @@ export function fmtFactor(terms) {
   return '(' + ts.map((t, i) => fmtTerm(t, i === 0)).join('') + ')';
 }
 export function termsToPoly(terms) {
-  const c = [0, 0, 0];
+  const c = [0, 0, 0, 0, 0];
   terms.forEach((t) => { if (t) c[t.p] += t.k; });
   return c;
 }
 const mulT = (a, b) => ({ k: a.k * b.k, p: a.p + b.p });
 const eqT = (a, b) => a && b && a.k === b.k && a.p === b.p;
-const eqPoly = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+const eqPoly = (a, b) => [0, 1, 2, 3, 4].every((i) => (a[i] || 0) === (b[i] || 0));
 
 // แปลงข้อความหัวแถว/หัวคอลัมน์ เช่น "2x", "-x", "−3", "5" เป็นพจน์
 export function parseTerm(str) {
@@ -73,62 +73,80 @@ export function parseTerm(str) {
   return { k, p: m[3] ? 1 : 0 };
 }
 
-// ---------- สร้างออเดอร์ ----------
-// แบบ 2×2 จากตัวประกอบ (a1x + b1)(a2x + b2)
-export function orderFromFactors(a1, b1, a2, b2, level = 3, extra = {}) {
-  const rows = [{ k: a1, p: 1 }, { k: b1, p: 0 }];
-  const cols = [{ k: a2, p: 1 }, { k: b2, p: 0 }];
-  const cells = rows.map((r) => cols.map((c) => mulT(r, c)));
-  const target = termsToPoly(cells.flat());
-  const correct = [];
-  cells.forEach((row, i) => row.forEach((t, j) => correct.push({ id: uid(), k: t.k, p: t.p, cell: `${i}-${j}` })));
-  const used = new Set(correct.map((t) => `${t.k}:${t.p}`));
-  const distract = [];
-  const addD = (k, p) => { const key = `${k}:${p}`; if (k && !used.has(key)) { used.add(key); distract.push({ id: uid(), k, p }); } };
-  addD(-target[0], 0); // ค่าคงตัวเครื่องหมายผิด
-  if (target[1]) addD(target[1], 1); // พจน์กลางที่ยังไม่แยก
-  if (target[1]) { // แยกพจน์กลางผิดคู่
-    const xa = cells[0][1].k, xb = cells[1][0].k;
-    for (let m = 1; m < 12; m++) {
-      const s = [target[1] - m, m];
-      if (s[0] && s[1] && !(s.includes(xa) && s.includes(xb))) { addD(s[0], 1); addD(s[1], 1); break; }
-    }
-  } else { addD(2 * Math.abs(b1 * a2) || 2, 1); }
+// ---------- สร้างออเดอร์ (คำตอบแบบช่องเติมในวงเล็บ) ----------
+// ชิ้นบนสายพาน: เอกนาม { t:'m', k(บวกเสมอ), p } หรือเครื่องหมาย { t:'s', v:'+'|'-' }
+// ชิ้นที่เป็นคำตอบมี slot = ช่องที่ควรวาง · ตัวหลอกไม่มี slot
+// form = ลำดับช่องสำหรับวาด เช่น [ {o:'('}, {s:'a0',k:'m'}, {s:'a1',k:'s'}, {s:'a2',k:'m'}, {o:')'}, ... ]
+export const monoKey = (it) => `${it.k}:${it.p}`;
+export const fmtMono = (it) => fmtTerm({ k: Math.abs(it.k), p: it.p });
+export const fmtSign = (v) => (v === '-' ? MINUS : '+');
+export const fmtPiece = (it) => (it.t === 's' ? fmtSign(it.v) : fmtMono(it));
+
+// วงเล็บ 1 วง: [พจน์หน้า, พจน์หลัง] เรียงกำลังจากมากไปน้อย (ถ้าพจน์หน้าติดลบจะมีช่องเครื่องหมายหน้าสุด)
+function bracketTokens(pre, terms, form, items) {
+  const [t0, t1] = terms;
+  form.push({ o: '(' });
+  if (t0.k < 0) { form.push({ s: pre + 's', k: 's' }); items.push({ t: 's', v: '-', slot: pre + 's' }); }
+  form.push({ s: pre + '0', k: 'm' }); items.push({ t: 'm', k: Math.abs(t0.k), p: t0.p, slot: pre + '0' });
+  form.push({ s: pre + '1', k: 's' }); items.push({ t: 's', v: t1.k < 0 ? '-' : '+', slot: pre + '1' });
+  form.push({ s: pre + '2', k: 'm' }); items.push({ t: 'm', k: Math.abs(t1.k), p: t1.p, slot: pre + '2' });
+  form.push({ o: ')' });
+}
+const sortDesc = (ts) => ts.slice().sort((a, b) => b.p - a.p);
+
+// ตัวหลอก 3 ชิ้น: เอกนาม 2 ชิ้น + เครื่องหมาย 1 ชิ้น (ไม่ซ้ำกับเอกนามที่เป็นคำตอบ)
+function decoys(items, target) {
+  const need = new Set(items.filter((i) => i.t === 'm').map(monoKey));
+  const cands = [];
+  const add = (k, p) => { k = Math.abs(k); const key = `${k}:${p}`; if (k && p <= 2 && !need.has(key) && !cands.some((c) => monoKey(c) === key)) cands.push({ t: 'm', k, p }); };
+  const c0 = Math.abs(target[0]), c1 = Math.abs(target[1]);
+  // คู่ตัวประกอบอื่นของพจน์ค่าคงตัว (คูณได้แต่บวกไม่ได้)
+  for (let d = 1; d <= c0; d++) if (c0 % d === 0) { add(d, 0); add(c0 / d, 0); }
+  add(c0, 0); add(c1, 0); add(c1, 1);
+  items.filter((i) => i.t === 'm').forEach((i) => { add(i.k + 1, i.p); add(i.k - 1, i.p); add(i.k, i.p === 0 ? 1 : 0); });
+  const ms = shuffle(cands).slice(0, 2);
   let guard = 0;
-  while (distract.length < 3 && guard++ < 50) addD(nz(-9, 9), pick([0, 1]));
-  const pantry = shuffle([...correct, ...distract.slice(0, 4)]);
+  while (ms.length < 2 && guard++ < 40) { const k = rnd(1, 9), p = pick([0, 1]); const key = `${k}:${p}`; if (!need.has(key) && !ms.some((m) => monoKey(m) === key)) ms.push({ t: 'm', k, p }); }
+  return [...ms, { t: 's', v: pick(['+', '-']) }];
+}
+function finish(o, items, target, extra) {
+  const all = shuffle([...items, ...decoys(items, target)]);
+  o.pantry = Object.fromEntries(all.map((it) => [uid(), { ...it, loc: 'pantry' }]));
+  return { ...o, ...extra };
+}
+
+// แบบ 2 วงเล็บ (a1x + b1)(a2x + b2)
+export function orderFromFactors(a1, b1, a2, b2, level = 3, extra = {}) {
+  const f1 = sortDesc([{ k: a1, p: 1 }, { k: b1, p: 0 }]), f2 = sortDesc([{ k: a2, p: 1 }, { k: b2, p: 0 }]);
+  const target = mulPoly(termsToPoly(f1), termsToPoly(f2));
+  const form = [], items = [];
+  bracketTokens('a', f1, form, items); bracketTokens('b', f2, form, items);
   let kind = 'tri';
   if (a1 === a2 && b1 === b2) kind = 'square';
   else if (a1 === a2 && b1 === -b2) kind = 'diff';
-  return {
-    id: uid(), level, kind, nr: 2, nc: 2, target, ...menuOf(cells.flat()),
-    answer: { rows: rows.map((t) => fmtTerm(t)), cols: cols.map((t) => fmtTerm(t)) },
-    pantry: Object.fromEntries(pantry.map((it) => [it.id, { k: it.k, p: it.p, loc: 'pantry', ...(it.cell ? { cell: it.cell } : {}) }])),
-    ...extra,
-  };
+  const o = { id: uid(), level, kind, target, form, answer: fmtFactor(f1) + fmtFactor(f2), ...menuOf(target) };
+  return finish(o, items, target, extra);
 }
 
-// แบบดึงตัวร่วม 1×2 : g(c0 + c1)
+// แบบดึงตัวร่วม g(c0 + c1)
 export function orderGCF(g, c0, c1, extra = {}) {
-  const cells = [mulT(g, c0), mulT(g, c1)];
-  const target = termsToPoly(cells);
-  const correct = cells.map((t, j) => ({ id: uid(), k: t.k, p: t.p, cell: `0-${j}` }));
-  const used = new Set(correct.map((t) => `${t.k}:${t.p}`));
-  const distract = [];
-  const addD = (k, p) => { const key = `${k}:${p}`; if (k && p <= 2 && !used.has(key)) { used.add(key); distract.push({ id: uid(), k, p }); } };
-  addD(c0.k, c0.p); addD(c1.k, c1.p); addD(cells[0].k, cells[0].p === 2 ? 1 : cells[0].p + 1);
-  let guard = 0;
-  while (distract.length < 3 && guard++ < 50) addD(nz(-9, 9), pick([0, 1, 2]));
-  return {
-    id: uid(), level: 1, kind: 'gcf', nr: 1, nc: 2, target, ...menuOf(cells),
-    answer: { rows: [fmtTerm(g)], cols: [fmtTerm(c0), fmtTerm(c1)] },
-    pantry: Object.fromEntries(shuffle([...correct, ...distract.slice(0, 3)]).map((it) => [it.id, { k: it.k, p: it.p, loc: 'pantry', ...(it.cell ? { cell: it.cell } : {}) }])),
-    ...extra,
-  };
+  const inner = sortDesc([c0, c1]);
+  const target = mulPoly(termsToPoly([g]), termsToPoly(inner));
+  const form = [], items = [];
+  if (g.k < 0) { form.push({ s: 'gs', k: 's' }); items.push({ t: 's', v: '-', slot: 'gs' }); }
+  form.push({ s: 'g', k: 'm' }); items.push({ t: 'm', k: Math.abs(g.k), p: g.p, slot: 'g' });
+  bracketTokens('a', inner, form, items);
+  const o = { id: uid(), level: 1, kind: 'gcf', target, form, answer: fmtTerm(g) + fmtFactor(inner), ...menuOf(target) };
+  return finish(o, items, target, extra);
+}
+function mulPoly(a, b) {
+  const c = [0, 0, 0, 0, 0];
+  a.forEach((x, i) => b.forEach((y, j) => { if (x && y && i + j < 5) c[i + j] += x * y; }));
+  return c;
 }
 
 function genL1() {
-  const g = pick([{ k: 2, p: 0 }, { k: 3, p: 0 }, { k: 4, p: 0 }, { k: 5, p: 0 }, { k: 1, p: 1 }, { k: 2, p: 1 }, { k: 3, p: 1 }, { k: 4, p: 1 }, { k: -2, p: 1 }]);
+  const g = pick([{ k: 2, p: 0 }, { k: 3, p: 0 }, { k: 4, p: 0 }, { k: 5, p: 0 }, { k: 1, p: 1 }, { k: 2, p: 1 }, { k: 3, p: 1 }, { k: 4, p: 1 }]);
   let m, n;
   do { m = rnd(1, 3); n = nz(-7, 7); } while (gcd(m, n) !== 1);
   return orderGCF(g, { k: m, p: 1 }, { k: n, p: 0 });
@@ -164,66 +182,58 @@ export function orderFromBank(item) {
 }
 
 // ---------- ตรวจคำตอบ ----------
-// state = { headers: {r0,r1,c0,c1}, items: pantry ที่มี loc = 'cell:i-j' }
-export function validate(order, headers = {}, pantry = {}) {
-  const { nr, nc } = order;
-  const cellItem = {};
-  Object.values(pantry || {}).forEach((it) => { if (it.loc && it.loc.startsWith('cell:')) cellItem[it.loc.slice(5)] = it; });
-  for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
-    if (!cellItem[`${i}-${j}`]) return { ok: false, err: 'empty', msg: 'ถาดยังมีช่องว่าง วางวัตถุดิบให้ครบทุกช่องก่อนนะ' };
-  }
-  const rows = [], cols = [];
-  for (let i = 0; i < nr; i++) { const t = parseTerm(headers['r' + i]); if (!t) return { ok: false, err: 'header', msg: 'ยังเขียนขอบถาดด้านซ้ายไม่ครบ' }; rows.push(t); }
-  for (let j = 0; j < nc; j++) { const t = parseTerm(headers['c' + j]); if (!t) return { ok: false, err: 'header', msg: 'ยังเขียนขอบถาดด้านบนไม่ครบ' }; cols.push(t); }
-  const sum = termsToPoly(Object.values(cellItem));
-  if (!eqPoly(sum, order.target)) {
-    return { ok: false, err: 'sum', msg: `รวมทุกช่องในถาดได้ ${fmtPoly(sum)} แต่ออเดอร์คือ ${fmtPoly(order.target)} ลองเลือกวัตถุดิบใหม่` };
-  }
-  for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
-    const want = mulT(rows[i], cols[j]);
-    const have = cellItem[`${i}-${j}`];
-    if (!eqT(want, have)) {
-      return { ok: false, err: 'cell', msg: `ช่องแถว ${i + 1} คอลัมน์ ${j + 1}: ${fmtTerm(rows[i])} × ${fmtTerm(cols[j])} = ${fmtTerm(want)} แต่ในช่องเป็น ${fmtTerm(have)}` };
-    }
-  }
-  if (order.kind === 'gcf') {
-    const r = rows[0];
-    const g = gcd(cols[0].k, cols[1].k);
-    if ((Math.abs(r.k) === 1 && r.p === 0) || g > 1 || (cols[0].p > 0 && cols[1].p > 0)) {
-      return { ok: false, err: 'gcf', msg: `ในวงเล็บ ${fmtFactor(cols)} ยังมีตัวร่วมเหลืออยู่ ดึงออกมาให้หมดนะ` };
-    }
-  } else {
-    if (gcd(rows[0].k, rows[1].k) > 1) return { ok: false, err: 'gcf', msg: `${fmtFactor(rows)} ยังแยกตัวประกอบต่อได้ ลองดูใหม่` };
-    if (gcd(cols[0].k, cols[1].k) > 1) return { ok: false, err: 'gcf', msg: `${fmtFactor(cols)} ยังแยกตัวประกอบต่อได้ ลองดูใหม่` };
-  }
-  const f1 = fmtFactor(rows), f2 = fmtFactor(cols);
-  const special = order.kind !== 'gcf' && eqPoly(termsToPoly(rows), termsToPoly(cols));
-  const answer = order.kind === 'gcf' ? `${f1}${f2}` : special ? `${f1}²` : `${f1}${f2}`;
-  return { ok: true, special, answer, msg: `${fmtPoly(order.target)} = ${answer}` };
+// อ่านชิ้นที่วางในแต่ละช่อง (loc = 'slot:ชื่อช่อง')
+export function placed(order) {
+  const at = {};
+  Object.values(order.pantry || {}).forEach((it) => { if (it.loc && it.loc.startsWith('slot:')) at[it.loc.slice(5)] = it; });
+  return at;
+}
+export const slotsOf = (order) => (order.form || []).filter((x) => x.s);
+export function allFilled(order) { const at = placed(order); return slotsOf(order).every((x) => at[x.s]); }
+// พจน์ที่ผู้เล่นเติมในวงเล็บ (pre = 'a' | 'b') หรือหน้าวงเล็บ ('g')
+function readFactor(order, at, pre) {
+  if (pre === 'g') { const m = at.g; return [{ k: (at.gs?.v === '-' ? -1 : 1) * m.k, p: m.p }]; }
+  const lead = at[pre + 's']?.v === '-' ? -1 : 1;
+  return [{ k: lead * at[pre + '0'].k, p: at[pre + '0'].p }, { k: (at[pre + '1'].v === '-' ? -1 : 1) * at[pre + '2'].k, p: at[pre + '2'].p }];
+}
+const sameFactor = (a, b) => a.length === b.length && a.every((t, i) => eqT(t, b[i]));
+// ข้อความแสดงคำตอบที่เติมอยู่ตอนนี้ (ช่องว่างแสดงเป็น □)
+export function previewAnswer(order) {
+  const at = placed(order), f = order.form || [];
+  return f.map((x, i) => {
+    if (x.o) return x.o;
+    const it = at[x.s];
+    if (x.k !== 's') return it ? fmtMono(it) : '□';
+    const lead = i === 0 || f[i - 1].o === '(';
+    const sg = it ? fmtSign(it.v) : '□';
+    return lead ? sg : ` ${sg} `;
+  }).join('');
 }
 
-// ---------- คำใบ้ 3 ขั้น ----------
-export function hints(order) {
-  const [c, b, a] = order.target;
-  const items = Object.values(order.pantry).filter((it) => it.cell).sort((x, y) => x.cell.localeCompare(y.cell));
-  if (order.kind === 'gcf') {
-    const g = order.answer.rows[0];
-    return [
-      'ดูว่าทุกพจน์ในออเดอร์มีอะไรเหมือนกัน ทั้งตัวเลขและ x',
-      `ตัวร่วมที่มากที่สุดคือ ${g} เขียนไว้ที่ขอบซ้าย`,
-      `${fmtTerm(items[0])} ÷ ${g} = ${order.answer.cols[0]} และ ${fmtTerm(items[1])} ÷ ${g} = ${order.answer.cols[1]}`,
-    ];
+export function validate(order) {
+  const at = placed(order);
+  const slots = slotsOf(order);
+  if (!slots.every((x) => at[x.s])) return { ok: false, err: 'empty', msg: 'ยังเติมไม่ครบทุกช่อง เติมให้ครบก่อนเสิร์ฟนะ' };
+  if (slots.some((x) => (x.k === 's') !== (at[x.s].t === 's'))) return { ok: false, err: 'type', msg: 'ช่องเล็กใส่เครื่องหมาย + หรือ − ส่วนช่องใหญ่ใส่เอกนาม' };
+  const gcf = order.kind === 'gcf';
+  const F = gcf ? [readFactor(order, at, 'g'), readFactor(order, at, 'a')] : [readFactor(order, at, 'a'), readFactor(order, at, 'b')];
+  const prod = mulPoly(termsToPoly(F[0]), termsToPoly(F[1]));
+  const ans = gcf ? fmtTerm(F[0][0]) + fmtFactor(F[1]) : fmtFactor(F[0]) + fmtFactor(F[1]);
+  if (!eqPoly(prod, order.target)) return { ok: false, err: 'product', msg: `${ans} คูณกลับได้ ${fmtPoly(prod)} แต่ออเดอร์คือ ${fmtPoly(order.target)}` };
+  const br = gcf ? [F[1]] : F;
+  if (br.some((f) => f[0].p < f[1].p)) return { ok: false, err: 'order', msg: `${ans} คูณกลับได้ถูกแล้ว แต่ในวงเล็บให้เขียนพจน์ที่มี x ไว้หน้า` };
+  if (br.some((f) => gcd(f[0].k, f[1].k) > 1 || (f[0].p > 0 && f[1].p > 0))) {
+    return { ok: false, err: 'gcf', msg: gcf ? `${ans} ในวงเล็บยังมีตัวร่วมเหลืออยู่ ดึงตัวร่วมออกมาให้หมดนะ` : `${ans} ยังแยกตัวประกอบต่อได้ ลองดูใหม่` };
   }
-  const x1 = items.find((i) => i.cell === '0-1'), x2 = items.find((i) => i.cell === '1-0');
-  const h1 = `วาง ${fmtTerm({ k: a, p: 2 })} ไว้มุมซ้ายบน และ ${fmtTerm({ k: c, p: 0 })} ไว้มุมขวาล่าง`;
-  let h2;
-  if (order.kind === 'diff') h2 = `ออเดอร์นี้ไม่มีพจน์ x ต้องใช้ "คู่ศูนย์" ${fmtCard(x1)} กับ ${fmtCard(x2)} ซึ่งรวมกันได้ 0`;
-  else if (a === 1) h2 = `หาสองจำนวนที่คูณกันได้ ${fmtTerm({ k: c, p: 0 })} และบวกกันได้ ${fmtTerm({ k: b, p: 0 })}`;
-  else h2 = `หาสองพจน์ที่คูณกันได้ ${fmtTerm({ k: a * c, p: 2 })} และบวกกันได้ ${fmtTerm({ k: b, p: 1 })}`;
-  const h3 = order.kind === 'diff'
-    ? `ช่องที่เหลือคือ ${fmtCard(x1)} และ ${fmtCard(x2)} (ทแยงกัน)`
-    : `แยก ${fmtTerm({ k: b, p: 1 })} เป็น ${fmtCard(x1)} และ ${fmtCard(x2)}`;
-  return [h1, h2, h3];
+  // เทียบกับคำตอบมาตรฐาน (สลับวงเล็บได้ เพราะการคูณสลับที่ได้)
+  const want = {};
+  Object.values(order.pantry).forEach((it) => { if (it.slot) want[it.slot] = it; });
+  const W = gcf ? [readFactor(order, want, 'g'), readFactor(order, want, 'a')] : [readFactor(order, want, 'a'), readFactor(order, want, 'b')];
+  const same = gcf ? sameFactor(F[0], W[0]) && sameFactor(F[1], W[1])
+    : (sameFactor(F[0], W[0]) && sameFactor(F[1], W[1])) || (sameFactor(F[0], W[1]) && sameFactor(F[1], W[0]));
+  if (!same) return { ok: false, err: 'form', msg: `${ans} ยังไม่ใช่รูปแบบมาตรฐาน ลองดูเครื่องหมายอีกครั้ง` };
+  const special = order.kind === 'square';
+  return { ok: true, special, answer: ans, msg: `${fmtPoly(order.target)} = ${ans}` };
 }
 
 // ---------- ออเดอร์ของขวัญ ----------
@@ -234,11 +244,3 @@ export const GIFT_FACTORS = [
 export function giftChoices(n = 6, level = 3) { const pool = Number(level) === 2 ? GIFT_FACTORS.filter((f) => f[0] === 1) : GIFT_FACTORS.slice(); return shuffle(pool).slice(0, n); }
 export function factorLabel([a, b]) { return fmtFactor([{ k: a, p: 1 }, { k: b, p: 0 }]); }
 export function productOf(f1, f2) { return [f1[1] * f2[1], f1[0] * f2[1] + f1[1] * f2[0], f1[0] * f2[0]]; }
-
-// ---------- บอท: คำตอบที่ถูก ----------
-export function solution(order) {
-  const headers = {};
-  order.answer.rows.forEach((t, i) => { headers['r' + i] = t.replace(/−/g, '-'); });
-  order.answer.cols.forEach((t, j) => { headers['c' + j] = t.replace(/−/g, '-'); });
-  return headers;
-}

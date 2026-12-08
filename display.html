@@ -60,12 +60,7 @@
     <div id="ended" class="ended hidden"></div>
   </div>
   <aside class="disp-side">
-    <div class="classgoal">
-      <h3>🎯 เป้าหมายของทั้งห้อง</h3>
-      <div class="goalbar"><i id="gFill" style="width:0"></i></div>
-      <div id="gText" style="margin-top:6px;font-family:Mitr"></div>
-    </div>
-    <div><h3>🏆 อันดับทีม</h3><div id="lb" class="lb"></div></div>
+    <div><h3>🏆 อันดับ</h3><div id="lb" class="lb"></div></div>
     <div><h3>📣 ข่าวจากครัว</h3><div id="feed" class="feed"></div></div>
   </aside>
 </div>
@@ -79,7 +74,7 @@ import { createHost } from './host.js';
 
 const params = new URLSearchParams(location.search);
 const code = params.get('room');
-const H = { uid: null, R: null, ov: null, host: null, lastRes: {}, goalDone: false };
+const H = { uid: null, R: null, ov: null, host: null, lastRes: {} };
 const roomPath = (p = '') => `rooms/${code}${p ? '/' + p : ''}`;
 
 if (!configured) document.body.innerHTML = '<p style="padding:30px;font-size:1.3rem">ยังไม่ได้ตั้งค่า Firebase ในไฟล์ firebase-config.js</p>';
@@ -107,7 +102,7 @@ function render() {
   const R = H.R; if (!R) return;
   const m = R.meta, st = m.status;
   $('#hCode').textContent = code;
-  $('#hLevel').textContent = `${E.LEVELS[m.level]?.name || ''} · ${m.minutes} นาที · ทีมละ ${m.teamSize} คน`;
+  $('#hLevel').textContent = `${E.LEVELS[m.level]?.name || ''} · ${m.minutes} นาที · เล่นเดี่ยว`;
   $('#btnStart').classList.toggle('hidden', st !== 'lobby');
   $('#btnEnd').classList.toggle('hidden', st !== 'playing');
   $('#btnAgain').classList.toggle('hidden', st !== 'ended');
@@ -124,27 +119,22 @@ function render() {
       $('#qr').dataset.url = url.href;
     }
     const on = players.filter(([, p]) => p.online).length;
-    $('#lobbyInfo').textContent = `เข้าห้องแล้ว ${on} คน · ทีมไหนคนไม่ครบ ระบบจะใส่เชฟบอทให้`;
+    $('#lobbyInfo').textContent = `เข้าห้องแล้ว ${on} คน · ทุกคนเล่นเดี่ยว แข่งกันเสิร์ฟให้ได้คะแนนมากที่สุด`;
     $('#joined').innerHTML = players.map(([, p]) => `<span class="${p.online ? '' : 'off'}">${esc(p.name)}</span>`).join('');
   }
   const teams = Object.entries(R.teams || {});
-  H.ov.setTeams(teams.map(([id, t]) => ({ id, name: t.name, color: t.color, emoji: t.emoji, order: t.order, headers: t.headers, served: t.served || 0,
+  H.ov.setTeams(teams.map(([id, t]) => ({ id, name: t.name, color: t.color, emoji: t.emoji, order: t.order, served: t.served || 0,
     members: (t.seats || []).map((s) => ({ name: t.members?.[s]?.name || '', bot: isBot(s) })) })));
   teams.forEach(([id, t]) => {
     const lr = t.lastResult; if (!lr) return;
     if (H.lastRes[id] === undefined) { H.lastRes[id] = lr.at; return; }
     if (H.lastRes[id] !== lr.at) { H.lastRes[id] = lr.at; if (lr.ok) { H.ov.celebrate(id, lr.special); beep('ok'); } else H.ov.shake(id); }
   });
-  // อันดับทีม
-  $('#lb').innerHTML = teams.sort((a, b) => (b[1].score || 0) - (a[1].score || 0)).map(([, t], i) =>
-    `<div class="t" style="border-left:6px solid ${t.color}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div><div class="mitr">${t.emoji} ${esc(t.name)}</div><div style="font-size:.82rem;color:#c5bdd9">🍽️ ${t.served || 0} จาน · ${(t.seats || []).filter((s) => !isBot(s)).map((s) => esc(t.members[s].name)).join(', ')}</div></div><span class="sc">${t.score || 0}</span></div>`).join('')
-    || '<div class="muted">ทีมจะขึ้นเมื่อเริ่มเกม</div>';
-  // เป้าหมายรวม
-  const total = teams.reduce((s, [, t]) => s + (t.served || 0), 0);
-  const goal = m.classGoal || 0;
-  $('#gFill').style.width = goal ? Math.min(100, (total / goal) * 100) + '%' : '0';
-  $('#gText').textContent = goal ? `เสิร์ฟแล้ว ${total} / ${goal} จาน${total >= goal ? ' 🎊 ถึงเป้าหมายแล้ว!' : ''}` : 'ตั้งเป้าหมายเมื่อเริ่มเกม';
-  if (st === 'playing' && goal && total >= goal && !H.goalDone) { H.goalDone = true; teams.forEach(([id]) => H.ov.celebrate(id, true)); toast('🎊 ทั้งห้องทำถึงเป้าหมายแล้ว เก่งมาก!', 'ok'); beep('gift'); }
+  // อันดับ
+  const rk = teams.slice().sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
+  $('#lb').innerHTML = rk.map(([, t], i) =>
+    `<div class="t" style="border-left:6px solid ${t.color}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div><div class="mitr">${t.emoji} ${esc(t.name)}${(t.seats || []).every(isBot) ? ' 🤖' : ''}</div><div style="font-size:.82rem;color:#c5bdd9">🍽️ ${t.served || 0} จาน</div></div><span class="sc">${t.score || 0}</span></div>`).join('')
+    || '<div class="muted">รายชื่อจะขึ้นเมื่อเริ่มเกม</div>';
   // ข่าว
   const evs = Object.values(R.events || {}).sort((a, b) => b.at - a.at).slice(0, 8);
   $('#feed').innerHTML = evs.map((e) => {
@@ -154,18 +144,18 @@ function render() {
     if (e.type === 'giftIn') return `<div>🎁 <b>${esc(e.fromName)}</b> ส่งของขวัญให้ <b>${esc(e.toName)}</b></div>`;
     return '';
   }).join('');
-  if (st === 'ended') renderEnded(teams, total, goal);
+  if (st === 'ended') renderEnded(teams);
 }
 
-function renderEnded(teams, total, goal) {
+function renderEnded(teams) {
   const A = H.R.meta.awards || {};
+  const total = teams.reduce((s, [, t]) => s + (t.served || 0), 0);
   $('#ended').innerHTML = `
     <div class="title" style="font-size:3rem">ปิดครัวแล้ว!</div>
-    <div style="font-size:1.5rem">${total >= goal ? '🎊 ทั้งห้องทำถึงเป้าหมาย' : '💪 ทั้งห้องเสิร์ฟได้'} ${total} จาน (เป้าหมาย ${goal} จาน)</div>
+    <div style="font-size:1.5rem">💪 ทั้งห้องเสิร์ฟได้ ${total} จาน</div>
     <div class="awards">
-      <div class="award"><div class="e">🏆</div><div>ทีมเสิร์ฟเยอะสุด</div><div class="w">${esc(A.topTeam || '-')}</div></div>
+      <div class="award"><div class="e">🏆</div><div>คะแนนสูงสุด</div><div class="w">${esc(A.top || A.topTeam || '-')}</div></div>
       <div class="award"><div class="e">⭐</div><div>นักน้ำใจ</div><div class="w">${esc(A.kind || '-')}</div></div>
-      <div class="award"><div class="e">✅</div><div>นักตรวจเป๊ะ</div><div class="w">${esc(A.check || '-')}</div></div>
       <div class="award"><div class="e">💬</div><div>ขวัญใจเพื่อน</div><div class="w">${esc(A.praise || '-')}</div></div>
     </div>`;
 }
@@ -184,12 +174,12 @@ setInterval(() => {
 // =====================================================================
 $('#btnFull').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 $('#btnStart').onclick = async () => {
-  H.goalDone = false; H.lastRes = {};
+  H.lastRes = {};
   const err = await H.host.start();
   if (err) toast(err, 'bad'); else beep('gift');
 };
 $('#btnEnd').onclick = () => { if (confirm('จบรอบนี้เลยไหม?')) H.host.end(); };
-$('#btnAgain').onclick = () => { H.goalDone = false; H.lastRes = {}; H.host.reset(); };
+$('#btnAgain').onclick = () => { H.lastRes = {}; H.host.reset(); };
 
 </script>
 </body>

@@ -54,7 +54,7 @@
       <select id="cLevel"><option value="1">ด่าน 1 ดึงตัวร่วม</option><option value="2" selected>ด่าน 2 x² + bx + c</option><option value="3">ด่าน 3 ax² + bx + c</option><option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option><option value="5">ด่าน 5 ผสมทุกแบบ</option></select>
       <div class="row" style="gap:8px;flex-wrap:nowrap">
         <div class="grow"><label for="cMin">เวลา</label><select id="cMin"><option value="3">3 นาที</option><option value="5" selected>5 นาที</option><option value="7">7 นาที</option><option value="10">10 นาที</option></select></div>
-        <div class="grow"><label for="cSize">คนต่อทีม</label><select id="cSize"><option value="1">1 คน</option><option value="2">2 คน</option><option value="3" selected>3 คน</option><option value="4">4 คน</option></select></div>
+        <div class="grow"><label for="cBots">บอทคู่แข่ง</label><select id="cBots"></select></div>
       </div>
       <p id="createNote" class="muted" style="font-size:.88rem;margin:10px 0 0"></p>
       <button id="btnCreate" class="btn primary big" style="width:100%;margin-top:12px"></button>
@@ -66,16 +66,13 @@
       <label for="tName">ชื่อรายการ</label><input id="tName" maxlength="40" placeholder="เช่น ศึกเชฟพหุนาม ม.2">
       <label for="tFormat">รูปแบบ</label>
       <select id="tFormat"><option value="league">ลีกพบกันหมด นัดเดียว (แบบลาลีกา)</option><option value="cup">แบ่งกลุ่ม + น็อกเอาต์ จนถึงรอบชิง</option></select>
-      <div id="tLeagueBox"><label for="tTeams">จำนวนทีม</label><select id="tTeams"></select></div>
+      <div id="tLeagueBox"><label for="tTeams">จำนวนผู้เล่น</label><select id="tTeams"></select></div>
       <div id="tCupBox" class="hidden row" style="gap:8px;flex-wrap:nowrap">
         <div class="grow"><label for="tGroups">จำนวนกลุ่ม</label><select id="tGroups"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></div>
-        <div class="grow"><label for="tPer">ทีมต่อกลุ่ม</label><select id="tPer"><option>3</option><option selected>4</option></select></div>
+        <div class="grow"><label for="tPer">คนต่อกลุ่ม</label><select id="tPer"><option>3</option><option selected>4</option></select></div>
       </div>
       <label for="tLevel">ด่าน</label><select id="tLevel"><option value="1">ด่าน 1 ดึงตัวร่วม</option><option value="2" selected>ด่าน 2 x² + bx + c</option><option value="3">ด่าน 3 ax² + bx + c</option><option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option><option value="5">ด่าน 5 ผสมทุกแบบ</option></select>
-      <div class="row" style="gap:8px;flex-wrap:nowrap">
-        <div class="grow"><label for="tMin">เวลาต่อนัด</label><select id="tMin"><option value="2">2 นาที</option><option value="3" selected>3 นาที</option><option value="5">5 นาที</option><option value="7">7 นาที</option></select></div>
-        <div class="grow"><label for="tSize">คนต่อทีม</label><select id="tSize"><option value="1">1 คน</option><option value="2" selected>2 คน</option><option value="3">3 คน</option><option value="4">4 คน</option></select></div>
-      </div>
+      <label for="tMin">เวลาต่อนัด</label><select id="tMin"><option value="2">2 นาที</option><option value="3" selected>3 นาที</option><option value="5">5 นาที</option><option value="7">7 นาที</option></select>
       <p id="tSummary" class="muted" style="font-size:.86rem;margin:10px 0 0"></p>
       <button id="btnTourCreate" class="btn ok big" style="width:100%;margin-top:10px">สร้างทัวร์นาเมนต์</button>
     </div>
@@ -91,7 +88,7 @@
 <section id="scrLobby" class="screen hidden">
   <div class="hero">👩‍🍳</div>
   <h2 class="center">สวัสดี <span id="lobbyName"></span></h2>
-  <p id="lobbyMsg" class="muted center">รอครูเริ่มเกมสักครู่นะ ระบบจะจัดทีมให้อัตโนมัติ</p>
+  <p id="lobbyMsg" class="muted center">รอครูเริ่มเกมสักครู่นะ</p>
   <div id="roomBox" class="card center hidden" style="width:min(94vw,440px);margin-bottom:12px">
     <div class="muted">รหัสห้อง ให้เพื่อนใส่รหัสนี้ หรือสแกน QR code</div>
     <div id="sCode" class="roomcode"></div>
@@ -113,35 +110,32 @@
     <span id="teamChip" class="teamchip"></span>
     <span id="timer" class="timer">0:00</span>
     <span class="pill" title="จานที่เสิร์ฟแล้ว">🍽️ <span id="served">0</span></span>
-    <span class="pill" title="คะแนนทีม">⭐ <span id="score">0</span></span>
-    <div class="goalbar" title="เป้าหมายรวมของห้อง"><i id="goalFill" style="width:0"></i></div>
+    <span class="pill" title="คะแนน">⭐ <span id="score">0</span></span>
+    <span class="pill" title="อันดับในห้อง">🏅 <span id="rank">-</span></span>
   </div>
   <div class="orderbar">
     <span class="ticket">🧾</span>
     <div class="grow">
       <div><span id="orderMenu" class="menu"></span><span id="orderBadge"></span></div>
       <div id="orderPoly" class="poly"></div>
+      <div class="ans" id="ansPreview"></div>
     </div>
-    <div class="ans" id="ansPreview"></div>
   </div>
   <div id="stage" class="stage">
-    <div id="mates" class="mates"></div>
     <div class="views">
       <button data-v="all" title="ทั้งครัว">🏠</button>
-      <button data-v="pantry" title="ชั้นวัตถุดิบ">🧺</button>
-      <button data-v="tray" title="ถาด">🍱</button>
+      <button data-v="pantry" title="รางสไลด์">🧺</button>
+      <button data-v="tray" title="วงเล็บคำตอบ">( )</button>
       <button id="btnSpeed" title="ความเร็วรางสไลด์" style="font-size:.78rem;line-height:1.1;font-family:Mitr">⏩<br><span id="speedLbl">1x</span></button>
     </div>
     <div id="lock" class="lock hidden"></div>
   </div>
-  <div id="hintBox" class="hintbox hidden"></div>
   <div class="rolebar">
-    <div class="role"><span id="roleIc" class="ic"></span><div class="grow"><div id="roleNm" class="nm"></div><div id="roleTip" class="tip"></div></div></div>
+    <div class="role"><span class="ic">👨‍🍳</span><div class="grow"><div class="nm">เชฟเดี่ยว</div><div id="roleTip" class="tip"></div></div></div>
     <div class="actions">
-      <button id="btnHint" class="btn" style="background:#fff3bf">💡 คำใบ้</button>
-      <button id="btnCheck" class="btn blue">✔ ตรวจแล้วถูก</button>
       <button id="btnServe" class="btn ok">🛎️ เสิร์ฟ</button>
       <button id="btnGift" class="btn purple">🎁 ของขวัญ</button>
+      <button id="btnStk" class="btn" style="background:#ffdeeb">💌 กำลังใจ</button>
     </div>
   </div>
 </section>
@@ -172,22 +166,9 @@
 </section>
 
 <!-- ป๊อปอัปต่าง ๆ -->
-<div id="kp" class="overlay hidden">
-  <div class="sheet">
-    <div class="row"><b id="kpTitle" class="grow mitr"></b><button class="btn small ghost" data-close>ปิด</button></div>
-    <div id="kpDisp" class="kp-display"></div>
-    <div class="keypad">
-      <button>7</button><button>8</button><button>9</button><button class="del" data-k="del">⌫</button>
-      <button>4</button><button>5</button><button>6</button><button data-k="-">−</button>
-      <button>1</button><button>2</button><button>3</button><button class="x" data-k="x">x</button>
-      <button data-k="clr" style="font-size:1rem">ล้าง</button><button>0</button><button class="ok" data-k="ok" style="grid-column:span 2">ตกลง</button>
-    </div>
-  </div>
-</div>
-
 <div id="stk" class="overlay hidden">
   <div class="sheet">
-    <div class="row"><b class="grow mitr">ส่งคำชื่นชมให้เพื่อน 💌</b><button class="btn small ghost" data-close>ข้าม</button></div>
+    <div class="row"><b class="grow mitr">ส่งกำลังใจให้เพื่อน 💌</b><button class="btn small ghost" data-close>ปิด</button></div>
     <p class="muted" style="margin:6px 0">เลือกเพื่อน 1 คน แล้วเลือกสติกเกอร์</p>
     <div id="stkMates" class="chips"></div>
     <div id="stkList" class="stickers"></div>
@@ -197,14 +178,14 @@
 <div id="gift" class="overlay hidden">
   <div class="sheet">
     <div class="row"><b class="grow mitr">🎁 สร้างออเดอร์ของขวัญ</b><button class="btn small ghost" data-close>ปิด</button></div>
-    <p class="muted" style="margin:6px 0">เลือกตัวประกอบ 2 ตัว คูณให้ถูก แล้วส่งให้ทีมเพื่อน ถ้าทีมนั้นทำได้ ได้แต้มทั้งสองทีม</p>
+    <p class="muted" style="margin:6px 0">เลือกตัวประกอบ 2 ตัว คูณให้ถูก แล้วส่งให้เพื่อน ถ้าเพื่อนทำได้ ได้แต้มทั้งสองคน</p>
     <label>1) เลือกตัวประกอบ 2 ตัว</label>
     <div id="giftF" class="chips"></div>
     <label>2) ผลคูณคือ</label>
     <div class="coefs" id="giftEq"></div>
     <div class="coefs" style="margin-top:8px"><input id="gA" inputmode="numeric">x² + <input id="gB" inputmode="numeric">x + <input id="gC" inputmode="numeric"></div>
     <p class="muted center" style="font-size:.85rem;margin:4px 0">ใส่เครื่องหมายลบได้ เช่น −3 พิมพ์เป็น -3</p>
-    <label>3) ส่งให้ทีม</label>
+    <label>3) ส่งให้ใคร</label>
     <div id="giftTo" class="chips"></div>
     <button id="giftSend" class="btn purple big" style="width:100%;margin-top:14px">ส่งของขวัญ</button>
   </div>
@@ -215,14 +196,14 @@
 <script type="module">
 import { fb, configured } from './fb.js';
 import * as E from './engine.js';
-import { ROLE_INFO, STICKERS, roleOf, hintHolderRole, canPantry, canTray, isServer, isBot, $, $$, esc, toast, fmtClock, beep } from './common.js';
+import { SOLO_TIP, STICKERS, isBot, $, $$, esc, toast, fmtClock, beep } from './common.js';
 import { createKitchen } from './kitchen3d.js';
 import { createHost } from './host.js';
 import { standings, tableHtml, matchHtml, teamLabel } from './tourney.js';
 import { TEAM_THEMES } from './common.js';
 
-const S = { code: null, sid: null, name: '', room: null, tid: null, kitchen: null, selected: null, role: null, viewRole: null,
-  lastResultAt: null, lastGiftAt: null, lastBotNote: null, seenEvents: new Set(), stickerFor: null, kpKey: null, kpVal: '',
+const S = { code: null, sid: null, name: '', room: null, tid: null, kitchen: null, selected: null,
+  lastResultAt: null, lastGiftAt: null, seenEvents: new Set(),
   giftPick: [], giftChoices: [], giftTo: null, unsub: null, firstSnap: true, uid: null, host: null, autoStarted: false, createMode: null };
 const show = (id) => ['scrJoin', 'scrLobby', 'game', 'scrEnd', 'scrTour'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
 const roomPath = (p = '') => `rooms/${S.code}${p ? '/' + p : ''}`;
@@ -256,9 +237,11 @@ function openCreate(mode) {
   S.createMode = mode;
   $('#cName').value = savedName();
   $('#createTitle').textContent = mode === 'practice' ? '🤖 ฝึกกับบอท' : '👫 สร้างห้องเล่นกับเพื่อน';
+  // ฝึกกับบอท: บอทคู่แข่ง 1–3 ตัว · เล่นกับเพื่อน: เพิ่มบอทได้ 0–3 ตัว
+  $('#cBots').innerHTML = (mode === 'practice' ? [1, 2, 3] : [0, 1, 2, 3]).map((n) => `<option value="${n}" ${n === (mode === 'practice' ? 1 : 0) ? 'selected' : ''}>${n ? n + ' ตัว' : 'ไม่มีบอท'}</option>`).join('');
   $('#createNote').textContent = mode === 'practice'
-    ? 'เล่นคนเดียวกับเชฟบอท หน้าที่จะสลับทุกจาน ได้ฝึกครบทุกหน้าที่ (ทีม 1 คน = ทำทุกหน้าที่เอง ไม่มีบอท) ผลการฝึกไม่บันทึกเข้ารายงานครู'
-    : 'ได้รหัสห้องแล้วส่งให้เพื่อน ทีมไหนคนไม่ครบ ระบบจะใส่เชฟบอทให้ (ผลการเล่นไม่บันทึกเข้ารายงานครู)';
+    ? 'เล่นเดี่ยวแข่งกับเชฟบอท ใครเสิร์ฟถูกได้มากกว่าชนะ ผลการฝึกไม่บันทึกเข้ารายงานครู'
+    : 'ได้รหัสห้องแล้วส่งให้เพื่อน ทุกคนเล่นเดี่ยวแข่งกัน เพิ่มเชฟบอทร่วมแข่งได้ (ผลการเล่นไม่บันทึกเข้ารายงานครู)';
   $('#btnCreate').textContent = mode === 'practice' ? '▶ เริ่มฝึก' : 'สร้างห้อง';
   step('stepCreate');
 }
@@ -274,7 +257,7 @@ $('#btnCreate').onclick = async () => {
     const practice = S.createMode === 'practice';
     await fb.set(`rooms/${code}/meta`, {
       owner: S.uid, kind: practice ? 'practice' : 'friends', createdAt: fb.now(), level: +$('#cLevel').value, minutes: +$('#cMin').value,
-      teamSize: +$('#cSize').value, goalSet: 0, bankMode: 'off', className: practice ? 'ฝึกกับบอท' : `ห้องของ${name}`, creatorName: name, status: 'lobby',
+      teamSize: 1, bots: +$('#cBots').value, bankMode: 'off', className: practice ? 'ฝึกกับบอท' : `ห้องของ${name}`, creatorName: name, status: 'lobby',
     });
     S.code = code;
     await joinAs('p' + S.uid, name);
@@ -384,12 +367,12 @@ function renderStudentLobby(R) {
   const m = R.meta, mine = isOwner();
   $('#roomBox').classList.toggle('hidden', !isStudentRoom(m));
   if (m.kind === 'match') {
-    $('#lobbyMsg').innerHTML = '🏆 เตรียมพร้อม! นัดของทีมคุณกำลังจะเริ่ม<br><span id="matchCount" class="bigcount"></span>';
+    $('#lobbyMsg').innerHTML = '🏆 เตรียมพร้อม! นัดของคุณกำลังจะเริ่ม<br><span id="matchCount" class="bigcount"></span>';
     const TT = S.tourT, r = TT?.schedule?.rounds?.[m.round], mt = r?.matches?.[m.match];
     if (mt) $('#lobbyList').innerHTML = `<div class="mitr" style="font-size:1.1rem">${esc(r.name)}<br>${teamLabel(TT, mt.a)} <span style="color:#e8590c">VS</span> ${teamLabel(TT, mt.b)}</div>`;
     return;
   }
-  if (!isStudentRoom(m)) { $('#lobbyMsg').textContent = 'รอครูเริ่มเกมสักครู่นะ ระบบจะจัดทีมให้อัตโนมัติ'; return; }
+  if (!isStudentRoom(m)) { $('#lobbyMsg').textContent = 'รอครูเริ่มเกมสักครู่นะ ทุกคนเล่นเดี่ยวแข่งกัน'; return; }
   $('#lobbyMsg').textContent = m.kind === 'practice' ? 'กำลังเตรียมครัวฝึก…' : mine ? 'รอเพื่อนเข้าห้อง แล้วกดเริ่มเกม' : `รอ ${m.creatorName || 'คนสร้างห้อง'} เริ่มเกมสักครู่นะ`;
   $('#sCode').textContent = S.code;
   const url = new URL(location.pathname, location.href); url.search = '?room=' + S.code;
@@ -397,7 +380,7 @@ function renderStudentLobby(R) {
     const qr = window.qrcode(0, 'M'); qr.addData(url.href); qr.make();
     $('#sQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#sQr').dataset.url = url.href;
   }
-  $('#sSet').textContent = `${E.LEVELS[m.level]?.name || ''} · ${m.minutes} นาที · ทีมละ ${m.teamSize} คน`;
+  $('#sSet').textContent = `${E.LEVELS[m.level]?.name || ''} · ${m.minutes} นาที · ${Number(m.bots) ? 'บอทคู่แข่ง ' + m.bots + ' ตัว' : 'ไม่มีบอท'}`;
   $('#btnSStart').classList.toggle('hidden', !mine || m.kind === 'practice');
   $('#sHostNote').classList.toggle('hidden', !mine);
   // โหมดฝึกกับบอท: เริ่มทันทีเมื่อเข้าห้องเรียบร้อย
@@ -421,7 +404,7 @@ function render() {
   }
   if (st === 'ended') return renderEnd();
   S.tid = Object.keys(R.teams || {}).find((t) => (R.teams[t].seats || []).includes(S.sid));
-  if (!S.tid) { show('scrLobby'); $('#lobbyName').textContent = S.name + ' (กำลังจัดทีม…)'; return; }
+  if (!S.tid) { show('scrLobby'); $('#lobbyName').textContent = S.name + ' (กำลังเตรียมครัว…)'; return; }
   show('game');
   if (!S.kitchen) {
     S.kitchen = createKitchen($('#stage'));
@@ -429,77 +412,44 @@ function render() {
     S.kitchen.on('drop', onDrop);
     S.kitchen.on('tapPiece', onTapPiece);
     S.kitchen.on('tapZone', onTapZone);
-    S.kitchen.on('tapHeader', onTapHeader);
     applySpeed(false);
   }
   renderGame();
 }
 
 function team() { return S.room?.teams?.[S.tid]; }
-function allFilled(T) { const o = T.order; const n = Object.values(o.pantry).filter((i) => i.loc?.startsWith('cell:')).length; return n === o.nr * o.nc; }
-function headersDone(T) { const o = T.order; const h = T.headers || {}; for (let i = 0; i < o.nr; i++) if (!E.parseTerm(h['r' + i])) return false; for (let j = 0; j < o.nc; j++) if (!E.parseTerm(h['c' + j])) return false; return true; }
 const locked = () => (team()?.lockUntil || 0) > fb.now();
+const others = () => Object.entries(S.room?.teams || {}).filter(([t]) => t !== S.tid);
 
 function renderGame() {
   const R = S.room, T = team(); if (!T?.order) return;
   const o = T.order;
-  const role = roleOf(T, S.sid);
-  if (role !== S.role) { S.role = role; S.selected = null; S.viewOrder = null; }
-  if (S.selected && !o.pantry[S.selected]) S.selected = null;
-  // จานใหม่เริ่มที่มุมมองทั้งครัว · คนเสิร์ฟ: เมื่อวางอาหารครบ สลับไปมุมถาดให้เขียนป้ายได้สะดวก (สลับให้ครั้งเดียวต่อจาน)
-  // มุมมองเริ่มต้นตามหน้าที่ · เชฟเดี่ยวเริ่มที่ทั้งครัว แล้วสลับไปมุมถาดเมื่อวางอาหารครบ (ครั้งเดียวต่อจาน)
-  if (S.viewOrder !== o.id) { S.viewOrder = o.id; S.viewAuto = false; const v = role === 'pantry' ? 'pantry' : (role === 'helper' || role === 'all') ? 'all' : 'tray'; if (S.kitchen.getView() !== v) { S.kitchen.setView(v); markView(); } }
-  if (role === 'all' && !S.viewAuto && allFilled(T)) { S.viewAuto = true; S.kitchen.setView('tray'); markView(); }
-  S.kitchen.setState({ order: o, headers: T.headers, selected: S.selected });
+  if (S.selected && !o.pantry?.[S.selected]) S.selected = null;
+  // จานใหม่เริ่มที่มุมมองทั้งครัว
+  if (S.viewOrder !== o.id) { S.viewOrder = o.id; S.selected = null; if (S.kitchen.getView() !== 'all') { S.kitchen.setView('all'); markView(); } }
+  S.kitchen.setState({ order: o, selected: S.selected });
 
   $('#teamChip').textContent = `${T.emoji || ''} ${T.name}`; $('#teamChip').style.background = T.color;
   $('#served').textContent = T.served || 0; $('#score').textContent = T.score || 0;
-  const total = Object.values(R.teams).reduce((s, t) => s + (t.served || 0), 0);
-  $('#goalFill').style.width = Math.min(100, (total / (R.meta.classGoal || 1)) * 100) + '%';
+  const ranked = Object.values(R.teams).map((t) => t.score || 0).sort((a, b) => b - a);
+  $('#rank').textContent = `${ranked.indexOf(T.score || 0) + 1}/${ranked.length}`;
   $('#orderPoly').textContent = E.fmtPoly(o.target);
   $('#orderMenu').textContent = `${o.menuType === 'savory' ? '🍲 ของคาว' : '🍮 ของหวาน'} · ${o.menu || 'ออเดอร์'}`;
   $('#orderMenu').classList.toggle('sweet', o.menuType !== 'savory');
   $('#orderBadge').innerHTML = (o.gift ? `<span class="badge">🎁 ของขวัญจาก${esc(o.gift.fromName)}</span>` : '') + (o.kind === 'square' ? '<span class="badge gold">จานพิเศษ</span>' : '');
-  const h = T.headers || {};
-  const rows = []; const cols = [];
-  for (let i = 0; i < o.nr; i++) rows.push(E.parseTerm(h['r' + i]));
-  for (let j = 0; j < o.nc; j++) cols.push(E.parseTerm(h['c' + j]));
-  $('#ansPreview').textContent = rows.every(Boolean) && cols.every(Boolean) ? `= ${E.fmtFactor(rows)}${E.fmtFactor(cols)}` : '';
-
-  // สมาชิกทีมและหน้าที่
-  $('#mates').innerHTML = (T.seats || []).map((sid) => {
-    const m = T.members[sid]; const r = ROLE_INFO[roleOf(T, sid)];
-    return `<div class="mate ${sid === S.sid ? 'me' : ''}">${r.icon} ${esc(m.name)}${isBot(sid) ? ' 🤖' : ''}</div>`;
-  }).join('');
-  const ri = ROLE_INFO[role];
-  $('#roleIc').textContent = ri.icon; $('#roleNm').textContent = 'หน้าที่ของคุณ: ' + ri.name; $('#roleTip').textContent = ri.tip;
+  $('#ansPreview').textContent = '= ' + E.previewAnswer(o);
+  $('#roleTip').textContent = SOLO_TIP;
 
   // ปุ่ม
-  const hh = T.hint || { left: 3, idx: 0 };
-  const isHintHolder = role === hintHolderRole(T);
-  $('#btnHint').classList.toggle('hidden', !isHintHolder);
-  $('#btnHint').textContent = `💡 คำใบ้ (${hh.left})`;
-  $('#btnHint').disabled = hh.left <= 0 || hh.idx >= 3 || locked();
-  const ready = allFilled(T) && headersDone(T);
-  $('#btnCheck').classList.toggle('hidden', isServer(role));
-  $('#btnCheck').disabled = !ready || !!T.checkedBy || locked();
-  $('#btnCheck').textContent = T.checkedBy ? `✔ ${T.members[T.checkedBy]?.name || ''} ตรวจแล้ว` : '✔ ตรวจแล้วถูก';
-  $('#btnServe').classList.toggle('hidden', !isServer(role));
-  const solo = (T.seats || []).length === 1; // ทีม 1 คน เสิร์ฟได้เลยโดยไม่ต้องมีคนตรวจ
-  $('#btnServe').disabled = !(T.checkedBy || (solo && ready)) || !!T.serveReq || locked();
-  $('#btnServe').textContent = (T.checkedBy || (solo && ready)) ? '🛎️ เสิร์ฟเลย!' : (ready ? '🛎️ รอเพื่อนตรวจ' : '🛎️ เสิร์ฟ');
-  const otherTeams = Object.keys(R.teams).filter((t) => t !== S.tid);
+  const ready = E.allFilled(o);
+  $('#btnServe').disabled = !ready || !!T.serveReq || locked();
+  $('#btnServe').textContent = ready ? '🛎️ เสิร์ฟเลย!' : '🛎️ เสิร์ฟ';
+  const friends = others().filter(([, t]) => !(t.seats || []).every(isBot));
   const giftWait = Math.max(0, (T.giftAt || 0) + 45000 - fb.now());
-  $('#btnGift').classList.toggle('hidden', Number(R.meta.level) === 1 || !otherTeams.length);
+  $('#btnGift').classList.toggle('hidden', Number(R.meta.level) === 1 || !others().length);
   $('#btnGift').disabled = giftWait > 0;
   $('#btnGift').textContent = giftWait > 0 ? `🎁 อีก ${Math.ceil(giftWait / 1000)} วิ` : '🎁 ของขวัญ';
-
-  // คำใบ้ที่เปิดแล้ว
-  if (hh.idx > 0) {
-    const hs = E.hints(o).slice(0, hh.idx);
-    $('#hintBox').innerHTML = hs.map((t, i) => `<div><b>💡 คำใบ้ ${i + 1}:</b> ${esc(t)}</div>`).join('');
-    $('#hintBox').classList.remove('hidden');
-  } else $('#hintBox').classList.add('hidden');
+  $('#btnStk').classList.toggle('hidden', !friends.length);
 
   // ผลการเสิร์ฟ
   const lr = T.lastResult;
@@ -512,15 +462,12 @@ function renderGame() {
   const gr = T.giftResult;
   if (gr && gr.at !== S.lastGiftAt) { if (S.lastGiftAt !== null && fb.now() - gr.at < 8000) { toast(gr.msg, gr.ok ? 'gift' : 'bad'); beep(gr.ok ? 'gift' : 'bad'); } S.lastGiftAt = gr.at; }
   if (S.lastGiftAt === null) S.lastGiftAt = gr?.at ?? 0;
-  const bn = T.botNote;
-  if (bn && bn.at !== S.lastBotNote) { if (S.lastBotNote !== null && fb.now() - bn.at < 8000) toast(bn.msg); S.lastBotNote = bn.at; }
-  if (S.lastBotNote === null) S.lastBotNote = bn?.at ?? 0;
-  // สติกเกอร์ที่เพื่อนส่งมาให้เรา
+  // สติกเกอร์และของขวัญที่เพื่อนส่งมาให้เรา
   Object.entries(R.events || {}).forEach(([k, ev]) => {
     if (S.seenEvents.has(k)) return; S.seenEvents.add(k);
     if (S.firstSnap) return;
     if (ev.type === 'sticker' && ev.to === S.sid) { toast(`${ev.emoji} ${esc(ev.fromName)} ส่ง "${esc(ev.text)}" ให้คุณ`, 'ok'); beep('pop'); }
-    if (ev.type === 'giftIn' && ev.to === S.tid) { toast(`🎁 ${esc(ev.fromName)} ส่งออเดอร์ของขวัญมาให้ทีมเรา!`, 'gift'); beep('gift'); }
+    if (ev.type === 'giftIn' && ev.to === S.tid) { toast(`🎁 ${esc(ev.fromName)} ส่งออเดอร์ของขวัญมาให้คุณ!`, 'gift'); beep('gift'); }
   });
   S.firstSnap = false;
 }
@@ -534,7 +481,7 @@ function tick() {
   const T = team(); if (!T) return;
   const lk = (T.lockUntil || 0) - fb.now();
   $('#lock').classList.toggle('hidden', lk <= 0);
-  if (lk > 0) $('#lock').innerHTML = `🧽 ครัวกำลังเก็บกวาด<br>อีก ${Math.ceil(lk / 1000)} วินาที<br><span style="font-size:.95rem" class="muted">ระหว่างนี้ช่วยกันดูว่าผิดตรงไหน</span>`;
+  if (lk > 0) $('#lock').innerHTML = `🧽 ครัวกำลังเก็บกวาด<br>อีก ${Math.ceil(lk / 1000)} วินาที<br><span style="font-size:.95rem" class="muted">ระหว่างนี้ลองดูว่าผิดตรงไหน</span>`;
   const giftWait = Math.max(0, (T.giftAt || 0) + 45000 - fb.now());
   if (!$('#btnGift').classList.contains('hidden')) { $('#btnGift').disabled = giftWait > 0; $('#btnGift').textContent = giftWait > 0 ? `🎁 อีก ${Math.ceil(giftWait / 1000)} วิ` : '🎁 ของขวัญ'; }
 }
@@ -543,9 +490,9 @@ function showResult(lr, T) {
   const box = $('#resBox');
   if (lr.ok) {
     beep('ok'); S.kitchen.celebrate();
-    box.innerHTML = `<div class="big">${lr.special ? '🌟' : '🎉'}</div><h2>${lr.special ? 'จานพิเศษ! กำลังสองสมบูรณ์' : 'เสิร์ฟสำเร็จ!'}</h2><div class="eq">${esc(lr.msg)}</div>${lr.gift ? '<p>🎁 ทำออเดอร์ของขวัญได้ ทั้งสองทีมได้แต้มเพิ่ม</p>' : ''}<p class="muted">+${lr.points} คะแนน</p>`;
+    box.innerHTML = `<div class="big">${lr.special ? '🌟' : '🎉'}</div><h2>${lr.special ? 'จานพิเศษ! กำลังสองสมบูรณ์' : 'เสิร์ฟสำเร็จ!'}</h2><div class="eq">${esc(lr.msg)}</div>${lr.gift ? '<p>🎁 ทำออเดอร์ของขวัญได้ ทั้งคุณและเพื่อนได้แต้มเพิ่ม</p>' : ''}<p class="muted">+${lr.points} คะแนน</p>`;
     box.classList.remove('hidden');
-    setTimeout(() => { box.classList.add('hidden'); openStickers(lr.orderId); }, 2200);
+    setTimeout(() => box.classList.add('hidden'), 2200);
   } else {
     beep('bad'); S.kitchen.shake();
     box.innerHTML = `<div class="big">🤔</div><h2>ยังไม่ถูก ลองดูอีกครั้ง</h2><p>${esc(lr.msg)}</p>`;
@@ -557,24 +504,24 @@ function showResult(lr, T) {
 function renderEnd() {
   show('scrEnd');
   const R = S.room, A = R.meta.awards || {};
-  const T = Object.values(R.teams || {}).find((t) => (t.seats || []).includes(S.sid));
+  const list = Object.values(R.teams || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+  const T = list.find((t) => (t.seats || []).includes(S.sid));
   const my = R.stars?.[S.sid] || {};
-  const total = Object.values(R.teams || {}).reduce((s, t) => s + (t.served || 0), 0);
+  const rank = T ? list.filter((t) => (t.score || 0) > (T.score || 0)).length + 1 : 0;
   $('#endBody').innerHTML = `
-    ${R.meta.kind === 'match' ? '' : `<h3>${total >= R.meta.classGoal ? '🎊 ทั้งห้องทำถึงเป้าหมายแล้ว!' : '💪 ทั้งห้องเสิร์ฟได้ ' + total + ' จาน'}</h3>
-    <p class="muted">เป้าหมายของห้อง ${R.meta.classGoal} จาน · เสิร์ฟได้ ${total} จาน</p>`}
-    ${T ? `<p><b>${esc(T.emoji)} ${esc(T.name)}</b> เสิร์ฟ ${T.served || 0} จาน · ${T.score || 0} คะแนน</p>` : ''}
+    ${T ? `<h3>${rank === 1 ? '🥇 คุณได้อันดับ 1!' : `คุณได้อันดับ ${rank} จาก ${list.length}`}</h3><p>เสิร์ฟ ${T.served || 0} จาน · ${T.score || 0} คะแนน</p>` : ''}
+    <h3>อันดับ</h3>${list.map((t, i) => `<p style="margin:2px 0">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(t.emoji)} ${esc(t.name)}${(t.seats || []).every(isBot) ? ' 🤖' : ''} · ${t.score || 0} คะแนน (${t.served || 0} จาน)</p>`).join('')}
     <h3>ดาวของ ${esc(S.name)}</h3>
-    <div class="row"><span class="pill">⭐ น้ำใจ ${my.kind || 0}</span><span class="pill">✅ ตรวจเป๊ะ ${my.check || 0}</span><span class="pill">💬 ได้รับคำชื่นชม ${my.praise || 0}</span></div>
-    ${A.topTeam ? `<h3 style="margin-top:14px">รางวัลของห้อง</h3><p>🏆 ทีมเสิร์ฟเยอะสุด: ${esc(A.topTeam)}</p>` : ''}
-    ${A.kind ? `<p>⭐ นักน้ำใจ: ${esc(A.kind)}</p>` : ''}${A.check ? `<p>✅ นักตรวจเป๊ะ: ${esc(A.check)}</p>` : ''}${A.praise ? `<p>💬 ขวัญใจเพื่อน: ${esc(A.praise)}</p>` : ''}`;
+    <div class="row"><span class="pill">⭐ น้ำใจ ${my.kind || 0}</span><span class="pill">💬 ได้รับกำลังใจ ${my.praise || 0}</span></div>
+    ${A.top || A.topTeam ? `<h3 style="margin-top:14px">รางวัลท้ายเกม</h3><p>🏆 คะแนนสูงสุด: ${esc(A.top || A.topTeam)}</p>` : ''}
+    ${A.kind ? `<p>⭐ นักน้ำใจ: ${esc(A.kind)}</p>` : ''}${A.praise ? `<p>💬 ขวัญใจเพื่อน: ${esc(A.praise)}</p>` : ''}`;
   localStorage.removeItem('kitchen-session');
   $('#btnAgainS').classList.toggle('hidden', !isOwner());
   $('#btnBackTour').classList.toggle('hidden', !S.tour);
   $('#scrEnd [data-leave]').classList.toggle('hidden', !!S.tour);
   if (S.tour && R.meta.kind === 'match') {
     const ts = Object.values(R.teams || {}); const me = ts.find((t) => (t.seats || []).includes(S.sid)); const op = ts.find((t) => t !== me);
-    const res = !me || !op ? '' : me.score > op.score ? '🎉 ทีมของคุณชนะ!' : me.score < op.score ? '💪 ทีมของคุณแพ้ไปนิดเดียว ไว้แก้มือนัดหน้า' : '🤝 เสมอ (ถ้าเป็นรอบน็อกเอาต์ ระบบใช้เกณฑ์ตัดสินต่อ)';
+    const res = !me || !op ? '' : me.score > op.score ? '🎉 คุณชนะ!' : me.score < op.score ? '💪 แพ้ไปนิดเดียว ไว้แก้มือนัดหน้า' : '🤝 เสมอ (ถ้าเป็นรอบน็อกเอาต์ ระบบใช้เกณฑ์ตัดสินต่อ)';
     if (res) $('#endBody').insertAdjacentHTML('afterbegin', `<h2 class="center" style="margin-top:0">${res}</h2><p class="center mitr" style="font-size:1.3rem">${esc(me.name)} ${me.score} : ${op.score} ${esc(op.name)}</p>`);
     (S.doneRooms = S.doneRooms || new Set()).add(S.code);
     clearTimeout(S.backTimer); S.backTimer = setTimeout(() => { if (S.room?.meta?.status === 'ended') backToTour(); }, 9000);
@@ -582,92 +529,55 @@ function renderEnd() {
   $('#btnAgainS').textContent = R.meta.kind === 'practice' ? '🔁 ฝึกอีกรอบ' : '🔁 เล่นอีกรอบ';
 }
 
-// ---------- การเคลื่อนย้ายวัตถุดิบ ----------
+// ---------- การเติมชิ้นในวงเล็บ ----------
+// ชิ้นอยู่ได้ 2 ที่: บนรางสไลด์ (loc = 'pantry') หรือในช่อง (loc = 'slot:ชื่อช่อง')
+const slotKind = (zone) => (team()?.order.form || []).find((x) => x.s && 'slot:' + x.s === zone)?.k;
 function canDrag(id) {
-  const T = team(); if (!T || locked()) return false;
-  const loc = T.order.pantry[id]?.loc || 'pantry';
-  if (S.role === 'all') return true;
-  if (canPantry(S.role) && (loc === 'pantry' || loc === 'counter')) return true;
-  if (canTray(S.role) && (loc === 'counter' || loc.startsWith('cell:'))) return true;
-  return false;
+  const T = team(); return !!(T && T.order.pantry?.[id] && !locked());
 }
 function move(id, loc) {
   const T = team(); const P = T.order.pantry;
-  const ups = { [`order/pantry/${id}/loc`]: loc, checkedBy: null };
-  if (loc.startsWith('cell:')) {
+  const from = P[id].loc || 'pantry';
+  const ups = { [`order/pantry/${id}/loc`]: loc };
+  // ช่องที่มีชิ้นอยู่แล้ว: สลับกัน (ถ้ามาจากช่องอื่น) หรือส่งชิ้นเดิมกลับรางสไลด์
+  if (loc.startsWith('slot:')) {
     const occ = Object.keys(P).find((k) => k !== id && P[k].loc === loc);
-    if (occ) ups[`order/pantry/${occ}/loc`] = P[id].loc?.startsWith('cell:') ? P[id].loc : 'counter';
+    if (occ) ups[`order/pantry/${occ}/loc`] = from.startsWith('slot:') && slotKind(from) === slotKind(loc) ? from : 'pantry';
   }
   // แสดงผลทันทีบนเครื่องตัวเอง แล้วส่งขึ้น Firebase
   Object.entries(ups).forEach(([k, v]) => { const m = k.match(/^order\/pantry\/(\w+)\/loc$/); if (m) P[m[1]].loc = v; });
-  T.checkedBy = null;
   S.selected = null;
   renderGame();
   fb.update(teamPath(), ups);
   beep('pop');
 }
+// วางชิ้นลงช่อง: ช่องเล็กรับเครื่องหมาย ช่องใหญ่รับเอกนาม
+function place(id, zone) {
+  const it = team().order.pantry[id];
+  const k = slotKind(zone);
+  if (!k) return renderGame();
+  if ((k === 's') !== (it.t === 's')) { toast(k === 's' ? 'ช่องเล็กใส่เครื่องหมาย + หรือ − (ช้อนส้อม / ตะเกียบ)' : 'ช่องใหญ่ใส่เอกนาม (อาหาร)', 'bad'); return renderGame(); }
+  if (it.loc === zone) return renderGame();
+  move(id, zone);
+}
 function onDrop(id, zone) {
   if (!canDrag(id)) return;
   const loc = team().order.pantry[id].loc || 'pantry';
-  const P = canPantry(S.role), Tr = canTray(S.role);
-  if (loc === 'pantry') {
-    if (zone === 'counter') return move(id, 'counter');
-    if (zone.startsWith('cell:')) toast(Tr && P ? 'ส่งไปที่ช่องส่งของก่อน แล้วค่อยลากลงถาดนะ' : 'คนจัดถาดเป็นคนวางลงถาดนะ ส่งไปที่ช่องส่งของก่อน');
-    return renderGame();
-  }
-  if (Tr && zone.startsWith('cell:') && zone !== loc) return move(id, zone);
-  if (Tr && zone === 'counter' && loc !== 'counter') return move(id, 'counter');
-  if (P && zone === 'pantry' && loc === 'counter') return move(id, 'pantry');
-  if (!Tr && zone.startsWith('cell:')) toast('คนจัดถาดเป็นคนวางลงถาดนะ ส่งไปที่ช่องส่งของก่อน');
-  else if (!P && zone === 'pantry') toast('คนหาวัตถุดิบเป็นคนเก็บของกลับรางนะ วางไว้ที่ช่องส่งของได้');
+  if (zone.startsWith('slot:')) return place(id, zone);
+  if (zone === 'pantry' && loc !== 'pantry') return move(id, 'pantry');
   return renderGame();
 }
 function onTapPiece(id) {
-  if (locked()) return;
-  const T = team(); const loc = T.order.pantry[id]?.loc || 'pantry';
-  const P = canPantry(S.role), Tr = canTray(S.role);
-  if (loc === 'pantry') {
-    if (P) return move(id, 'counter');
-    return toast('ชิ้นนี้ยังอยู่บนรางสไลด์ ขอให้คนหาวัตถุดิบส่งมาก่อนนะ');
-  }
-  if (Tr) {
-    S.selected = S.selected === id ? null : id;
-    renderGame();
-    if (S.selected) toast('แตะช่องในถาดที่ต้องการวาง (หรือแตะช่องส่งของเพื่อเอาออก)');
-    return;
-  }
-  if (P && loc === 'counter') return move(id, 'pantry');
-  if (P) return toast('ชิ้นนี้อยู่ในถาดแล้ว คนจัดถาดเป็นคนดูแล');
-  toast(ROLE_INFO[S.role].tip);
+  if (locked() || !team()?.order.pantry?.[id]) return;
+  S.selected = S.selected === id ? null : id;
+  renderGame();
+  if (S.selected) toast(team().order.pantry[id].loc === 'pantry' ? 'แตะช่องในวงเล็บที่ต้องการเติม' : 'แตะช่องอื่นเพื่อย้าย หรือแตะรางสไลด์เพื่อเอาออก');
 }
 function onTapZone(zone) {
-  if (!canTray(S.role) || !S.selected || locked()) return;
-  if (zone.startsWith('cell:') || zone === 'counter') return move(S.selected, zone);
-  if (zone === 'pantry' && S.role === 'all' && team()?.order.pantry[S.selected]?.loc === 'counter') return move(S.selected, 'pantry');
+  if (!S.selected || locked() || !team()?.order.pantry?.[S.selected]) return;
+  if (zone.startsWith('slot:')) return place(S.selected, zone);
+  if (zone === 'pantry' && team().order.pantry[S.selected].loc !== 'pantry') return move(S.selected, 'pantry');
 }
-function onTapHeader(key) {
-  if (locked()) return;
-  if (!isServer(S.role)) return toast('คนตรวจและเสิร์ฟเป็นคนเขียนป้ายขอบถาด ช่วยกันบอกได้นะ');
-  S.kpKey = key; S.kpVal = (team().headers?.[key] || '').replace(/−/g, '-');
-  $('#kpTitle').textContent = key[0] === 'r' ? `ป้ายขอบซ้าย แถวที่ ${+key[1] + 1}` : `ป้ายขอบบน คอลัมน์ที่ ${+key[1] + 1}`;
-  drawKp(); $('#kp').classList.remove('hidden');
-}
-
-// ---------- แป้นพิมพ์ป้ายขอบถาด ----------
-function drawKp() { const t = E.parseTerm(S.kpVal); $('#kpDisp').textContent = S.kpVal ? S.kpVal.replace(/-/g, '−') : '…'; $('#kpDisp').style.color = S.kpVal && !t ? '#e03131' : ''; }
-$$('#kp .keypad button').forEach((b) => b.onclick = () => {
-  const k = b.dataset.k || b.textContent;
-  if (k === 'del') S.kpVal = S.kpVal.slice(0, -1);
-  else if (k === 'clr') S.kpVal = '';
-  else if (k === '-') S.kpVal = S.kpVal.startsWith('-') ? S.kpVal.slice(1) : '-' + S.kpVal; // กดซ้ำเพื่อสลับเครื่องหมาย
-  else if (k === 'x') { if (!S.kpVal.includes('x')) S.kpVal += 'x'; }
-  else if (k === 'ok') {
-    if (S.kpVal && !E.parseTerm(S.kpVal)) return toast('รูปแบบยังไม่ถูก เช่น 2x, -x, 3, -5', 'bad');
-    fb.update(teamPath(), { [`headers/${S.kpKey}`]: S.kpVal || null, checkedBy: null });
-    $('#kp').classList.add('hidden'); return;
-  } else if (!S.kpVal.includes('x') && S.kpVal.replace('-', '').length < 2) S.kpVal += k;
-  drawKp();
-});
 $$('[data-close]').forEach((b) => b.onclick = () => b.closest('.overlay').classList.add('hidden'));
 
 // ---------- ปุ่มต่าง ๆ ----------
@@ -685,35 +595,26 @@ $('#speedLbl').textContent = speed + 'x';
 $('#btnSpeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; localStorage.setItem('kitchen-belt-speed', speed); applySpeed(true); };
 function markView() { const v = S.kitchen?.getView(); $$('.views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
 
-$('#btnHint').onclick = async () => {
-  const res = await fb.tx(teamPath('hint'), (h) => { h = h || { left: 3, idx: 0 }; if (h.left <= 0 || h.idx >= 3) return; h.left -= 1; h.idx += 1; return h; });
-  if (res?.committed !== false) { fb.tx(roomPath(`stars/${S.sid}/kind`), (v) => (v || 0) + 1); beep('pop'); }
-};
-$('#btnCheck').onclick = () => { fb.update(teamPath(), { checkedBy: S.sid }); beep('pop'); };
 $('#btnServe').onclick = () => { fb.update(teamPath(), { serveReq: { by: S.sid, at: fb.now() } }); $('#btnServe').disabled = true; };
 
-// ---------- สติกเกอร์ชื่นชม ----------
-function openStickers(orderId) {
-  if (S.stickerFor === orderId) return;
-  const T = team(); if (!T) return;
-  const mates = (T.seats || []).filter((s) => s !== S.sid && !isBot(s));
+// ---------- สติกเกอร์ให้กำลังใจ (ส่งให้เพื่อนคนไหนในห้องก็ได้) ----------
+$('#btnStk').onclick = () => {
+  const mates = others().filter(([, t]) => !(t.seats || []).every(isBot)).map(([, t]) => ({ sid: t.seats[0], name: t.name }));
   if (!mates.length) return;
-  S.stickerFor = orderId;
   let to = mates.length === 1 ? mates[0] : null;
-  const drawM = () => { $('#stkMates').innerHTML = mates.map((s) => `<button data-s="${s}" class="${s === to ? 'sel' : ''}">${esc(T.members[s].name)}</button>`).join(''); $$('#stkMates button').forEach((b) => b.onclick = () => { to = b.dataset.s; drawM(); }); };
+  const drawM = () => { $('#stkMates').innerHTML = mates.map((m, i) => `<button data-i="${i}" class="${m === to ? 'sel' : ''}">${esc(m.name)}</button>`).join(''); $$('#stkMates button').forEach((b) => b.onclick = () => { to = mates[+b.dataset.i]; drawM(); }); };
   drawM();
   $('#stkList').innerHTML = STICKERS.map((s) => `<button data-id="${s.id}">${s.emoji} ${s.text}</button>`).join('');
   $$('#stkList button').forEach((b) => b.onclick = () => {
     if (!to) return toast('เลือกเพื่อนก่อนนะ');
     const s = STICKERS.find((x) => x.id === b.dataset.id);
-    fb.push(roomPath('events'), { type: 'sticker', from: S.sid, fromName: S.name, to, toName: T.members[to].name, emoji: s.emoji, text: s.text, team: S.tid, at: fb.now() });
-    fb.tx(roomPath(`stars/${to}/praise`), (v) => (v || 0) + 1);
+    fb.push(roomPath('events'), { type: 'sticker', from: S.sid, fromName: S.name, to: to.sid, toName: to.name, emoji: s.emoji, text: s.text, at: fb.now() });
+    fb.tx(roomPath(`stars/${to.sid}/praise`), (v) => (v || 0) + 1);
     fb.tx(roomPath(`stars/${S.sid}/kind`), (v) => (v || 0) + 1);
-    $('#stk').classList.add('hidden'); toast(`ส่ง ${s.emoji} ให้ ${esc(T.members[to].name)} แล้ว`, 'ok');
+    $('#stk').classList.add('hidden'); toast(`ส่ง ${s.emoji} ให้ ${esc(to.name)} แล้ว`, 'ok');
   });
   $('#stk').classList.remove('hidden');
-  setTimeout(() => $('#stk').classList.add('hidden'), 15000);
-}
+};
 
 // ---------- ออเดอร์ของขวัญ ----------
 $('#btnGift').onclick = () => {
@@ -737,7 +638,7 @@ function drawGift() {
 }
 $('#giftSend').onclick = () => {
   if (S.giftPick.length !== 2) return toast('เลือกตัวประกอบให้ครบ 2 ตัว', 'bad');
-  if (!S.giftTo) return toast('เลือกทีมที่จะส่งให้', 'bad');
+  if (!S.giftTo) return toast('เลือกเพื่อนที่จะส่งให้', 'bad');
   const num = (s) => { const v = $(s).value.trim().replace(/−/g, '-'); return v === '' ? NaN : Number(v); };
   const ans = [num('#gC'), num('#gB'), num('#gA')];
   if (ans.some((v) => !Number.isInteger(v))) return toast('ใส่ตัวเลขให้ครบทั้ง 3 ช่อง (ถ้าไม่มีพจน์นั้นใส่ 0)', 'bad');
@@ -759,11 +660,11 @@ function tourSummary() {
   const min = +$('#tMin').value;
   if (fmt === 'league') {
     const n = +$('#tTeams').value, rounds = n % 2 ? n : n - 1;
-    $('#tSummary').textContent = `${n} ทีม แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีทีมพักนัดละ 1 ทีม)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
+    $('#tSummary').textContent = `${n} คน แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีคนพักนัดละ 1 คน)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
   } else {
     const g = +$('#tGroups').value, per = +$('#tPer').value, n = g * per;
     const ko = Math.log2(g * 2), rounds = 3 + ko;
-    $('#tSummary').textContent = `${n} ทีม: รอบแบ่งกลุ่ม 3 นัด แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง (2 อันดับแรกของกลุ่มเข้ารอบ) ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
+    $('#tSummary').textContent = `${n} คน: รอบแบ่งกลุ่ม 3 นัด แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง (2 อันดับแรกของกลุ่มเข้ารอบ) ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
   }
 }
 ['#tFormat', '#tTeams', '#tGroups', '#tPer', '#tMin'].forEach((x) => $(x).addEventListener('change', tourSummary));
@@ -781,7 +682,7 @@ $('#btnTourCreate').onclick = async () => {
     localStorage.setItem('kitchen-name', org);
     const code = await newTourCode();
     const fmt = $('#tFormat').value;
-    const meta = { owner: S.uid, ownerKind: 'student', organizerName: org, name, format: fmt, level: +$('#tLevel').value, minutes: +$('#tMin').value, teamSize: +$('#tSize').value, breakSec: 30, status: 'register', paused: false, createdAt: fb.now() };
+    const meta = { owner: S.uid, ownerKind: 'student', organizerName: org, name, format: fmt, level: +$('#tLevel').value, minutes: +$('#tMin').value, teamSize: 1, breakSec: 30, status: 'register', paused: false, createdAt: fb.now() };
     if (fmt === 'league') meta.numTeams = +$('#tTeams').value;
     else { meta.groups = +$('#tGroups').value; meta.perGroup = +$('#tPer').value; meta.numTeams = meta.groups * meta.perGroup; }
     await fb.set(`tournaments/${code}/meta`, meta);
@@ -824,7 +725,7 @@ function subscribeTour() {
 }
 const myTeamId = (T) => Object.keys(T?.teams || {}).find((id) => T.teams[id].members?.[S.sid]);
 
-// สร้างทีม / เข้าร่วมทีม / ออกจากทีม (ใช้ transaction กันสมัครเกินจำนวน)
+// สมัคร / ถอนตัว (ผู้เล่น 1 คน = 1 รายชื่อในตาราง) ใช้ transaction กันสมัครเกินจำนวน
 async function leaveTeam() {
   const T = S.tourT, id = myTeamId(T); if (!id) return;
   await fb.tx(tpath(`teams/${id}`), (t) => { if (!t) return t; if (t.members) delete t.members[S.sid]; return t.members && Object.keys(t.members).length ? t : null; });
@@ -832,7 +733,6 @@ async function leaveTeam() {
 async function createTeam(name) {
   const T = S.tourT, m = T.meta;
   if (m.status !== 'register') return toast('ปิดรับสมัครแล้ว', 'bad');
-  await leaveTeam();
   let made = false;
   const id = 'tm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   await fb.tx(tpath('teams'), (teams) => {
@@ -843,21 +743,7 @@ async function createTeam(name) {
     teams[id] = { name, theme: th, emoji: TEAM_THEMES[th % TEAM_THEMES.length].emoji, createdAt: fb.now(), members: { [S.sid]: { name: S.name } } };
     made = true; return teams;
   });
-  if (!made) toast('ทีมครบจำนวนแล้ว เลือกเข้าร่วมทีมที่ยังมีที่ว่างนะ', 'bad'); else beep('pop');
-}
-async function joinTeam(id) {
-  const T = S.tourT, m = T.meta;
-  if (m.status !== 'register') return toast('ปิดรับสมัครแล้ว', 'bad');
-  if (myTeamId(T) === id) return;
-  await leaveTeam();
-  let ok = false;
-  await fb.tx(tpath(`teams/${id}`), (t) => {
-    if (!t) return t;
-    t.members = t.members || {};
-    if (Object.keys(t.members).length >= m.teamSize) return; // ทีมเต็ม
-    t.members[S.sid] = { name: S.name }; ok = true; return t;
-  });
-  if (!ok) toast('ทีมนี้เต็มแล้ว', 'bad'); else beep('pop');
+  if (!made) toast('ผู้สมัครครบจำนวนแล้ว', 'bad'); else beep('pop');
 }
 $('#btnTourLeave').onclick = async () => {
   if (S.tourT?.meta?.status === 'register') await leaveTeam();
@@ -871,25 +757,14 @@ function renderTour() {
   const T = S.tourT; if (!T?.meta) return;
   const m = T.meta, mine = myTeamId(T);
   $('#trName').textContent = m.name;
-  $('#trInfo').textContent = `${m.format === 'league' ? 'ลีกพบกันหมด' : 'แบ่งกลุ่ม + น็อกเอาต์'} · ${E.LEVELS[m.level]?.short || ''} · นัดละ ${m.minutes} นาที · ทีมละ ${m.teamSize} คน`;
-  $('#trMe').innerHTML = `<div class="tour-me">👤 <b>${esc(S.name)}</b> ${mine ? `· ทีม ${teamLabel(T, mine)}` : '· ยังไม่มีทีม'}</div>`;
-  // สมัคร: ทีม 1 คนสร้างทีมให้อัตโนมัติ
+  $('#trInfo').textContent = `${m.format === 'league' ? 'ลีกพบกันหมด' : 'แบ่งกลุ่ม + น็อกเอาต์'} · ${E.LEVELS[m.level]?.short || ''} · นัดละ ${m.minutes} นาที · เล่นเดี่ยว`;
+  $('#trMe').innerHTML = `<div class="tour-me">👤 <b>${esc(S.name)}</b> ${mine ? '· สมัครแล้ว' : '· ยังไม่ได้สมัคร'}</div>`;
+  // สมัคร: เข้าหน้านี้แล้วระบบสมัครให้อัตโนมัติ
   if (m.status === 'register') {
-    if (!mine && Number(m.teamSize) === 1 && !S.autoTeam) { S.autoTeam = true; createTeam(S.name); }
+    if (!mine && !S.autoTeam) { S.autoTeam = true; createTeam(S.name); }
     const teams = Object.entries(T.teams || {}).sort((a, b) => a[1].createdAt - b[1].createdAt);
-    const full = teams.length >= m.numTeams;
-    $('#trTeam').innerHTML = Number(m.teamSize) === 1 ? '' : `
-      <h3 style="margin:6px 0">เลือกทีม (${teams.length}/${m.numTeams} ทีม)</h3>
-      <div class="teams">${teams.map(([id, t]) => {
-        const n = Object.keys(t.members || {}).length; const isMine = id === mine;
-        return `<div class="tcard"><b>${t.emoji} ${esc(t.name)}</b> <span class="muted">(${n}/${m.teamSize})</span><div>${Object.values(t.members || {}).map((p) => `<span class="chip">${esc(p.name)}</span>`).join('')}</div>
-          ${isMine ? '<div class="muted" style="margin-top:6px">✔ ทีมของคุณ</div>' : n < m.teamSize ? `<button class="btn small blue" style="margin-top:6px" data-join="${id}">เข้าร่วมทีมนี้</button>` : '<div class="muted" style="margin-top:6px">ทีมเต็ม</div>'}</div>`;
-      }).join('')}</div>
-      ${full ? '' : `<div class="row" style="margin-top:10px"><input id="newTeamName" class="grow" maxlength="24" placeholder="ชื่อทีมใหม่" style="width:auto"><button id="btnNewTeam" class="btn primary">สร้างทีม</button></div>`}`;
-    $$('#trTeam [data-join]').forEach((b) => b.onclick = () => joinTeam(b.dataset.join));
-    if ($('#btnNewTeam')) $('#btnNewTeam').onclick = () => { const n = $('#newTeamName').value.trim(); if (!n) return toast('ตั้งชื่อทีมก่อนนะ', 'bad'); createTeam(n); };
-    const ready = teams.filter(([, t]) => Object.keys(t.members || {}).length >= m.teamSize).length;
-    $('#trBody').innerHTML = `<p class="muted center" style="margin-top:12px">รอผู้สมัครให้ครบ ${m.numTeams} ทีม ทีมละ ${m.teamSize} คน (ครบแล้ว ${ready} ทีม)<br>ครบเมื่อไร ระบบจัดตารางและเริ่มนับถอยหลังให้อัตโนมัติ</p>`;
+    $('#trTeam').innerHTML = `<h3 style="margin:6px 0">ผู้สมัคร (${teams.length}/${m.numTeams} คน)</h3><div>${teams.map(([id, t]) => `<span class="chip">${esc(t.emoji)} ${esc(t.name)}${id === mine ? ' (คุณ)' : ''}</span>`).join(' ')}</div>`;
+    $('#trBody').innerHTML = `<p class="muted center" style="margin-top:12px">รอผู้สมัครให้ครบ ${m.numTeams} คน<br>ครบเมื่อไร ระบบจัดตารางและเริ่มนับถอยหลังให้อัตโนมัติ</p>`;
     $('#btnTourLeave').classList.remove('hidden');
     return;
   }
@@ -898,18 +773,18 @@ function renderTour() {
   const sch = T.schedule; if (!sch) return;
   const ri = sch.current, round = sch.rounds[ri];
   const myMatch = (round?.matches || []).find((x) => x.a === mine || x.b === mine);
-  // ระบบพาเข้าห้องแข่งของทีมเราเอง
+  // ระบบพาเข้าห้องแข่งของเราเอง
   // ถ้ากำลังดูผลนัดที่แล้วอยู่ ให้ดูต่อก่อน แล้วค่อยเข้านัดใหม่เมื่อใกล้เริ่ม (เหลือไม่ถึง 10 วินาที)
   const viewingResult = S.room?.meta?.status === 'ended' && round.status === 'countdown' && round.startAt - fb.now() > 10000;
   if (mine && myMatch?.room && myMatch.status !== 'done' && !S.doneRooms?.has(myMatch.room) && (round.status === 'countdown' || round.status === 'playing') && S.code !== myMatch.room && !viewingResult) {
     enterMatch(myMatch.room); return;
   }
   let head = '';
-  if (m.status === 'finished') head = `<div class="center"><div style="font-size:2.6rem">🏆</div><h2>แชมป์: ${teamLabel(T, m.champion)}</h2>${m.runnerUp ? `<p>🥈 รองแชมป์: ${teamLabel(T, m.runnerUp)}</p>` : ''}${m.champion === mine ? '<h3>🎊 ยินดีด้วย ทีมของคุณเป็นแชมป์!</h3>' : ''}</div>`;
-  else if (!mine) head = '<p class="center">คุณไม่ได้อยู่ในทีมที่แข่งขัน ชมตารางการแข่งขันได้</p>';
+  if (m.status === 'finished') head = `<div class="center"><div style="font-size:2.6rem">🏆</div><h2>แชมป์: ${teamLabel(T, m.champion)}</h2>${m.runnerUp ? `<p>🥈 รองแชมป์: ${teamLabel(T, m.runnerUp)}</p>` : ''}${m.champion === mine ? '<h3>🎊 ยินดีด้วย คุณเป็นแชมป์!</h3>' : ''}</div>`;
+  else if (!mine) head = '<p class="center">คุณไม่ได้อยู่ในรายชื่อผู้แข่งขัน ชมตารางการแข่งขันได้</p>';
   else if (myMatch) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h2 style="margin:4px 0">${teamLabel(T, myMatch.a)} <span style="color:#e8590c">VS</span> ${teamLabel(T, myMatch.b)}</h2><div id="tourCount" class="bigcount"></div></div>`;
-  else if ((round?.byes || []).includes(mine)) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h3>😌 ทีมของคุณได้พักนัดนี้</h3><div id="tourCount" class="bigcount"></div></div>`;
-  else head = `<div class="center"><div class="muted">${esc(round?.name || '')}</div><h3>ทีมของคุณตกรอบแล้ว ขอบคุณที่ร่วมแข่งขัน 👏</h3><p class="muted">ชมผลการแข่งขันต่อได้</p></div>`;
+  else if ((round?.byes || []).includes(mine)) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h3>😌 คุณได้พักนัดนี้</h3><div id="tourCount" class="bigcount"></div></div>`;
+  else head = `<div class="center"><div class="muted">${esc(round?.name || '')}</div><h3>คุณตกรอบแล้ว ขอบคุณที่ร่วมแข่งขัน 👏</h3><p class="muted">ชมผลการแข่งขันต่อได้</p></div>`;
   let tables = '';
   if (m.format === 'league') tables = `<h3>ตารางคะแนน</h3>${tableHtml(T, standings(T, Object.keys(T.teams || {})), { highlight: mine })}`;
   else {
@@ -930,7 +805,7 @@ function tourTick() {
 }
 // เข้า/ออกห้องแข่งของนัด
 function resetRoomState() {
-  Object.assign(S, { tid: null, room: null, role: null, selected: null, lastResultAt: null, lastGiftAt: null, lastBotNote: null, seenEvents: new Set(), stickerFor: null, firstSnap: true });
+  Object.assign(S, { tid: null, room: null, selected: null, viewOrder: null, lastResultAt: null, lastGiftAt: null, seenEvents: new Set(), firstSnap: true });
 }
 async function enterMatch(rc) {
   if (S.unsub) { S.unsub(); S.unsub = null; }
