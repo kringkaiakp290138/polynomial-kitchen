@@ -225,3 +225,6 @@ body.display { background: radial-gradient(ellipse 60% 40% at 50% -10%, rgba(255
 .tabs button { background: rgba(255, 255, 255, .08); color: #f8f0e3; border: 1px solid rgba(250, 176, 5, .3); box-shadow: none; }
 .tabs button.on { background: linear-gradient(135deg, #e8590c, #fab005); color: #fff; }
 details.rep { background: var(--cream); border: 2px solid rgba(250, 176, 5, .45); }
+
+/* ปุ่มขอบบางที่อยู่บนการ์ดสีครีม (เช่น ปุ่ม "กลับ") */
+.card .btn.ghost, .card .row > .btn.ghost, .sheet .btn.ghost { color: var(--paper-ink); background: #ffffff; border-color: #e9b949; }

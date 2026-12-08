@@ -209,6 +209,9 @@ async function ensureAuth() {
 if (configured) fb.onUser((u) => { if (u) S.uid = u.uid; });
 
 // ---------- ห้องที่นักเรียนสร้างเอง (เล่นกับเพื่อน / ฝึกกับบอท) ----------
+// ข้อความเมื่อกฎของ Firebase ยังไม่อนุญาต (ยังไม่ได้วางกฎ database.rules.json ฉบับใหม่)
+const permMsg = (e) => (/permission/i.test(String(e?.code || e?.message || ''))
+  ? 'ยังสร้างห้องเองไม่ได้ เพราะกฎใน Firebase ยังเป็นฉบับเก่า ให้ครูวางกฎจากไฟล์ database.rules.json ฉบับใหม่ แล้วกด Publish' : '');
 const isStudentRoom = (meta) => meta?.kind === 'friends' || meta?.kind === 'practice';
 $('#btnNewRoom').onclick = () => openCreate('friends');
 $('#btnPractice').onclick = () => openCreate('practice');
@@ -238,7 +241,7 @@ $('#btnCreate').onclick = async () => {
     });
     S.code = code;
     await joinAs('p' + S.uid, name);
-  } catch (e) { console.error(e); toast('สร้างห้องไม่สำเร็จ: ' + e.message, 'bad'); }
+  } catch (e) { console.error(e); toast(permMsg(e) || 'สร้างห้องไม่สำเร็จ: ' + e.message, 'bad'); }
   $('#btnCreate').disabled = false;
 };
 $('#btnJoinTyped').onclick = () => {
