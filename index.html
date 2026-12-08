@@ -15,6 +15,13 @@
   .sqr { background: #fff; padding: 8px; border-radius: 14px; border: 2px solid #ffe8cc; line-height: 0; display: inline-block; }
   .sqr svg { width: 150px; height: 150px; }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#140f22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ครัวพหุนาม">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -30,6 +37,10 @@
   <div class="hero">🍱</div>
   <h1 class="title">ครัวพหุนาม</h1>
   <p class="muted center" style="margin-top:4px">ประลองฝีมือทำอาหารคาวหวาน แยกตัวประกอบให้ทันออเดอร์!</p>
+  <div id="installBox" class="install-box hidden">
+    <button id="btnInstall" class="btn blue">📲 ติดตั้งแอปบนเครื่อง</button>
+    <p id="installHint" class="muted center hidden" style="margin:6px 0 0;font-size:.86rem"></p>
+  </div>
   <div id="resumeBox" class="card join-card hidden" style="margin-bottom:10px;text-align:center">
     <div class="mitr">🍳 คุณมีเกมที่เล่นค้างอยู่</div>
     <button id="btnResume" class="btn ok big" style="width:100%;margin-top:8px">▶ กลับไปเล่นต่อ</button>
@@ -125,16 +136,19 @@
       <div id="orderPoly" class="poly"></div>
     </div>
   </div>
-  <div id="stage" class="stage">
-    <button id="btnServe" class="btn ok serve-btn">🛵 เสิร์ฟเลย!</button>
+  <!-- จอเกมแบ่ง 3 ส่วน: ลูกค้า · รางสไลด์ · วงเล็บคำตอบ (ภาพ 3 มิติวาดลงในช่อง data-vp) -->
+  <div id="stage" class="stage split">
+    <div class="panel p-cust"><div class="vp" data-vp="cust"></div><span class="vp-tag">🛎️ ลูกค้า</span></div>
+    <div class="panel p-belt"><div class="vp" data-vp="belt"></div><span class="vp-tag">🧺 รางสไลด์</span></div>
+    <div class="panel p-board">
+      <div class="vp" data-vp="board"></div><span class="vp-tag">( ) คำตอบ</span>
+      <div class="serve-wrap"><button id="btnServe" class="btn ok serve-btn">🛵 เสิร์ฟเลย!</button></div>
+    </div>
     <div id="resCard" class="rescard hidden"></div>
   </div>
   <div class="rolebar">
     <div class="role"><span class="ic">👨‍🍳</span><div class="grow"><div class="nm">เชฟเดี่ยว</div><div id="roleTip" class="tip"></div></div></div>
     <div class="toolbar">
-      <button data-v="all">👀 ทั้งครัว</button>
-      <button data-v="pantry">🧺 รางสไลด์</button>
-      <button data-v="tray">( ) คำตอบ</button>
       <button id="btnSpeed" title="ความเร็วรางสไลด์">⏩ <span id="speedLbl">1x</span></button>
       <button id="btnHome">🏠 หน้าหลัก</button>
       <button id="btnQuit">⏹ จบเกม</button>
@@ -306,6 +320,24 @@ async function joinAs(sid, name) {
   subscribe();
 }
 
+// ---------- ติดตั้งเป็นแอป (ไม่ต้องผ่าน Play Store) ----------
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((e) => console.warn('ติดตั้งแอปไม่ได้', e));
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (!standalone) $('#installBox').classList.remove('hidden'); });
+window.addEventListener('appinstalled', () => { $('#installBox').classList.add('hidden'); toast('ติดตั้งแอปเรียบร้อย ดูไอคอน "ครัวพหุนาม" บนหน้าจอ', 'ok'); });
+// iPhone/iPad ไม่มีปุ่มติดตั้งอัตโนมัติ: บอกวิธีเพิ่มลงหน้าจอโฮม
+if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+  $('#installBox').classList.remove('hidden'); $('#btnInstall').classList.add('hidden');
+  $('#installHint').classList.remove('hidden'); $('#installHint').textContent = 'ติดตั้งเป็นแอป: กดปุ่มแชร์ ⬆️ ใน Safari แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"';
+}
+$('#btnInstall').onclick = async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  const r = await installEvt.userChoice; installEvt = null;
+  if (r.outcome === 'accepted') $('#installBox').classList.add('hidden');
+};
+
 // กลับเข้าห้องเดิมอัตโนมัติเมื่อรีเฟรช
 (async () => {
   if (!configured) return;
@@ -392,7 +424,9 @@ function render() {
   if (st === 'ended') return renderEnd();
   S.tid = Object.keys(R.teams || {}).find((t) => (R.teams[t].seats || []).includes(S.sid));
   if (!S.tid) { show('scrLobby'); $('#lobbyName').textContent = S.name + ' (กำลังเตรียมครัว…)'; return; }
+  const wasHidden = $('#game').classList.contains('hidden');
   show('game');
+  if (wasHidden && S.kitchen) S.kitchen.relayout();
   if (!S.kitchen) {
     S.kitchen = createKitchen($('#stage'));
     S.kitchen.setCanDrag(canDrag);
@@ -400,7 +434,6 @@ function render() {
     S.kitchen.on('tapPiece', onTapPiece);
     S.kitchen.on('tapZone', onTapZone);
     S.kitchen.on('delivered', () => { if (S.hold) { S.hold.delivered = true; maybeShowCard(); } });
-    S.kitchen.setAnchor($('#btnServe'));
     applySpeed(false);
   }
   renderGame();
@@ -414,10 +447,9 @@ function renderGame() {
   const R = S.room, T = team(); if (!T?.order) return;
   const o = curOrder();
   if (S.selected && !o.pantry?.[S.selected]) S.selected = null;
-  // จานใหม่เริ่มที่มุมมองทั้งครัว และมีลูกค้าคนใหม่เดินมารอ
+  // จานใหม่: มีลูกค้าคนใหม่เดินมารอ
   if (S.viewOrder !== o.id) {
     S.viewOrder = o.id; S.selected = null;
-    if (S.kitchen.getView() !== 'all') { S.kitchen.setView('all'); markView(); }
     if (!S.kitchen.hasCustomer()) S.kitchen.newCustomer();
   }
   S.kitchen.setState({ order: o, selected: S.selected });
@@ -462,7 +494,6 @@ $('#btnServe').onclick = () => {
   S.hold = { order: JSON.parse(JSON.stringify(T.order)), at: fb.now(), lr: null, delivered: false };
   S.selected = null;
   fb.update(teamPath(), { serveReq: { by: S.sid, at: S.hold.at } });
-  if (S.kitchen.getView() !== 'all') { S.kitchen.setView('all'); markView(); }
   S.kitchen.deliver(); beep('pop');
   renderGame();
 };
@@ -569,7 +600,6 @@ function onTapZone(zone) {
 $$('[data-close]').forEach((b) => b.onclick = () => b.closest('.overlay').classList.add('hidden'));
 
 // ---------- ปุ่มต่าง ๆ ----------
-$$('.toolbar button[data-v]').forEach((b) => b.onclick = () => { S.kitchen?.setView(b.dataset.v); markView(); });
 // ความเร็วรางสไลด์ (ปรับเฉพาะเครื่องตัวเอง และจำไว้ครั้งต่อไป)
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
 const SPEED_NAME = { 0.5: 'ช้ามาก', 0.75: 'ช้า', 1: 'ปกติ', 1.5: 'เร็ว', 2: 'เร็วมาก' };
@@ -581,7 +611,6 @@ function applySpeed(show) {
 }
 $('#speedLbl').textContent = speed + 'x';
 $('#btnSpeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; localStorage.setItem('kitchen-belt-speed', speed); applySpeed(true); };
-function markView() { const v = S.kitchen?.getView(); $$('.toolbar button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
 
 // ---------- กลับหน้าหลัก (กลับมาเล่นต่อได้ภายใน 5 นาที) / จบเกม ----------
 const AWAY_MS = 5 * 60000;

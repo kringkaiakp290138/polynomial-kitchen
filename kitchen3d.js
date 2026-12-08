@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { fmtPiece, placed } from './engine.js';
+import * as A from './assets.js';
 
 const FONT = 'Mitr, Sarabun, sans-serif';
 const texCache = new Map();
@@ -56,6 +57,7 @@ const box = (w, h, d, color, r = 0.08) => {
 // เอกนาม = อาหาร (x² แผ่นใหญ่ · x แท่ง · ค่าคงตัว ก้อนเล็ก) ใช้ของหวานหรือของคาวตามเมนูของจาน
 const PIECE = { 2: [1.5, 1.5], 1: [1.5, 0.62], 0: [0.75, 0.75] };
 const SIGN_SIZE = [0.8, 0.8];
+const FOOD_LEN = { 2: 1.35, 1: 1.5, 0: 0.8 }; // ความยาวของโมเดลอาหารบนราง
 const fmat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
 function addM(g, geo, color, x = 0, y = 0, z = 0, o) { const m = new THREE.Mesh(geo, fmat(color, o)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; }
 const rbox = (w, h, d, r = 0.05) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2));
@@ -96,14 +98,26 @@ function makePiece(item, savory) {
   const sign = item.t === 's';
   const [w, d] = sign ? SIGN_SIZE : PIECE[Math.min(2, item.p)];
   const g = new THREE.Group();
-  const top = sign ? makeSign(g, item.v) : makeFood(g, item.p, savory, w, d);
+  // อาหารจาก Kenney (ถ้ายังโหลดไม่เสร็จ ใช้รูปทรงที่วาดเองไปก่อน)
+  let top;
+  if (sign) top = makeSign(g, item.v);
+  else {
+    const m = A.food(A.foodName(item.p, savory), FOOD_LEN[Math.min(2, item.p)]);
+    if (m) { g.add(m); top = m.userData.height; } else top = makeFood(g, item.p, savory, w, d);
+  }
   // ป้ายบอกค่า (อ่านง่ายเสมอ ไม่ขึ้นกับแสง) อยู่ขอบหน้า เพื่อให้ยังเห็นของ
-  const tw = sign ? 0.72 : item.p === 0 ? 1.05 : 1.3, td = sign ? 0.72 : 0.72;
+  const tw = sign ? 0.72 : item.p === 0 ? 0.8 : 0.95, td = sign ? 0.72 : 0.5;
   const opt = sign
     ? { bg: item.v === '-' ? '#e03131' : '#1c7ed6', fg: '#ffffff', font: 230, border: '#ffffff', radius: 60 }
     : { bg: '#ffffff', fg: '#212529', font: 205, border: '#fab005', radius: 44 };
   const tag = labelPlane(fmtPiece(item), tw, td, opt);
-  tag.position.set(0, top + 0.03, sign ? 0 : d / 2 - td * 0.2); g.add(tag);
+  tag.position.set(0, sign ? top + 0.03 : 0.12 + top * 0.35, sign ? 0 : d / 2 + td * 0.25); g.add(tag);
+  g.userData.tag = tag;
+  // ป้ายตัวใหญ่ ใช้ตอนวางในวงเล็บ ให้อ่านง่ายบนจอเล็ก
+  if (!sign) {
+    const big = labelPlane(fmtPiece(item), 1.45, 0.78, { bg: '#ffffff', fg: '#212529', font: 230, border: '#fab005', radius: 50 });
+    big.position.set(0, top + 0.06, 0.1); big.visible = false; g.add(big); g.userData.bigTag = big;
+  }
   // พื้นที่แตะ (มองไม่เห็น) และวงแสงตอนถูกเลือก
   const hit = new THREE.Mesh(new THREE.BoxGeometry(w, top + 0.1, d), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = top / 2; g.add(hit);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.4, d + 0.4), new THREE.MeshBasicMaterial({ color: '#ffd43b', transparent: true, opacity: 0.55 }));
@@ -118,7 +132,7 @@ function disposeTree(obj) {
 
 // ---------- กระดานคำตอบ (ช่องเติมในวงเล็บ) ----------
 // ขนาดช่อง: เอกนามช่องใหญ่ · เครื่องหมายช่องเล็ก · วงเล็บ
-const BW = { m: 1.3, s: 0.8, o: 0.4, gap: 0.05 };
+const BW = { m: 1.3, s: 0.8, o: 0.34, gap: 0.04 };
 function boardLayout(form, maxW) {
   const ws = form.map((x) => (x.o ? BW.o : x.k === 's' ? BW.s : BW.m));
   const total = ws.reduce((a, b) => a + b, 0) + BW.gap * (form.length - 1);
@@ -295,9 +309,9 @@ function makeRider() {
   addM(g, rbox(0.06, 0.06, 0.6, 0.03), '#adb5bd', 0.5, 0.86, 0);
   addM(g, new THREE.SphereGeometry(0.07, 10, 8), '#fff3bf', 0.58, 0.72, 0, { emissive: '#fff3bf', emissiveIntensity: 0.8 });
   // คนขับ ใส่หมวกกันน็อก
-  addM(g, new THREE.CapsuleGeometry(0.17, 0.32, 4, 10), '#2b8a3e', -0.02, 0.88, 0);
-  addM(g, new THREE.SphereGeometry(0.19, 16, 12), '#2f9e44', 0.02, 1.27, 0);
-  addM(g, rbox(0.06, 0.12, 0.26, 0.02), '#212529', 0.18, 1.27, 0);
+  [addM(g, new THREE.CapsuleGeometry(0.17, 0.32, 4, 10), '#2b8a3e', -0.02, 0.88, 0),
+    addM(g, new THREE.SphereGeometry(0.19, 16, 12), '#2f9e44', 0.02, 1.27, 0),
+    addM(g, rbox(0.06, 0.12, 0.26, 0.02), '#212529', 0.18, 1.27, 0)].forEach((m) => { m.userData.riderPart = true; });
   // กล่องอาหารด้านหลัง
   addM(g, rbox(0.5, 0.46, 0.5, 0.06), '#40c057', -0.42, 0.85, 0);
   const tag = labelPlane('🍱', 0.42, 0.42, { bg: null, font: 190 }); tag.position.set(-0.42, 1.09, 0); g.add(tag);
@@ -326,7 +340,6 @@ export function createKitchen(container) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#140f22');
   scene.fog = new THREE.Fog('#140f22', 30, 62);
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 140);
   addLights(scene, 0.55);
   const confetti = makeConfetti(scene);
 
@@ -363,7 +376,7 @@ export function createKitchen(container) {
   fontsReady.then(() => { const pk = labelPlane('🛎️ จุดรับอาหาร', 2.6, 0.5, { bg: 'rgba(20,15,34,0.6)', fg: '#ffe066', font: 120, radius: 60 }); pk.position.set(-3.2, -0.13, -11.1); scene.add(pk); });
   // ป้ายไฟ LED แสดงชื่อเมนู
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.1), new THREE.MeshBasicMaterial({ transparent: true }));
-  banner.position.set(0, 3.5, -13.4); banner.rotation.x = -0.15; scene.add(banner);
+  banner.position.set(0, 6.5, -14.5); banner.rotation.x = -0.15; scene.add(banner); // อยู่เหนือช่องลูกค้า (ชื่อเมนูแสดงที่แถบโจทย์แล้ว)
   const setBanner = (o) => { banner.material.map = bannerTex('🏟️ สนามประลองครัว', o ? `${o.menuType === 'savory' ? '🍲' : '🍮'} ${o.menu || ''}` : 'พร้อมประลอง!', o ? (o.menuType === 'savory' ? 'เมนูของคาว' : 'เมนูของหวาน') : ''); banner.material.needsUpdate = true; };
   fontsReady.then(() => setBanner(state.order));
 
@@ -447,71 +460,92 @@ export function createKitchen(container) {
       g.userData.onBelt = (it.loc || 'pantry') === 'pantry';
       if (!g.userData.onBelt) g.visible = true;
       g.userData.scale = g.userData.onBelt ? 1 : slotScale;
+      if (g.userData.bigTag) { g.userData.bigTag.visible = !g.userData.onBelt; g.userData.tag.visible = g.userData.onBelt; }
       g.userData.glow.visible = sel;
       if (snap) { g.position.copy(g.userData.target); g.scale.setScalar(g.userData.scale); }
     });
   }
 
-  // ---------- กล้อง ----------
-  // แต่ละมุมมองกำหนดกล่องที่ต้องเห็นทั้งหมด กล้องจะถอยและเลื่อนให้กล่องพอดีจอทุกขนาด (แนวตั้งและแนวนอน)
-  // ด้านหน้ากล่องเผื่อที่ไว้ใต้กระดานคำตอบสำหรับปุ่มเสิร์ฟ
-  const VIEWS = {
-    all: { dir: [0, 1, 0.9], min: [-4.7, -0.3, -12.6], max: [4.7, 1.0, 1.25], extra: [[0, 4.6, -11.75]] },
-    pantry: { dir: [0, 1, 0.42], min: [-4.2, -0.2, -8.9], max: [4.2, 1.0, -3.2] },
-    tray: { dir: [0, 1, 0.32], min: [-4.7, -0.2, -2.6], max: [4.7, 0.8, 0.75] },
+  // ---------- กล้อง 3 มุม (แบ่งจอ 3 ส่วน) ----------
+  // ช่องบนหน้าเว็บที่มี data-vp="belt" | "board" | "cust" บอกตำแหน่งของแต่ละมุมบนจอ
+  // แต่ละมุมกำหนดกล่องที่ต้องเห็นทั้งหมด กล้องจะถอยให้กล่องพอดีช่องของตัวเอง
+  const VPS = {
+    belt: { dir: [0, 1, 0.55], min: [-3.35, 0, -8.0], max: [3.35, 0.9, -4.1] },
+    board: { dir: [0, 1, 0.3], min: [-4.3, 0, -2.3], max: [4.3, 0.7, -0.6] },
+    cust: { dir: [0, 0.5, 1], min: [-2.2, -0.2, -12.4], max: [3.2, 3.2, -11.1], extra: [[0, 4.5, -11.75]] },
   };
-  let view = 'all';
+  const cams = {}, rects = {};
+  Object.keys(VPS).forEach((k) => { cams[k] = new THREE.PerspectiveCamera(k === 'cust' ? 38 : 40, 1, 0.1, 160); });
+  const camera = cams.board;
   const fitCache = {}, tmpCam = new THREE.PerspectiveCamera();
-  function fitView(name, aspect) {
+  function fitView(name, aspect, fov) {
     const key = name + ':' + aspect.toFixed(3);
     if (fitCache[key]) return fitCache[key];
-    const v = VIEWS[name] || VIEWS.all;
+    const v = VPS[name];
     const dir = new THREE.Vector3(...v.dir).normalize();
     const corners = [];
     [v.min[0], v.max[0]].forEach((x) => [v.min[1], v.max[1]].forEach((y) => [v.min[2], v.max[2]].forEach((z) => corners.push(new THREE.Vector3(x, y, z)))));
-    (v.extra || []).forEach((q) => corners.push(new THREE.Vector3(...q))); // จุดที่ต้องเห็นเพิ่ม เช่น หัวลูกค้าและคำพูด
-    tmpCam.fov = camera.fov; tmpCam.aspect = aspect; tmpCam.near = 0.1; tmpCam.far = 500; tmpCam.updateProjectionMatrix();
-    const look = new THREE.Vector3((v.min[0] + v.max[0]) / 2, 0, (v.min[2] + v.max[2]) / 2);
+    (v.extra || []).forEach((q) => corners.push(new THREE.Vector3(...q)));
+    tmpCam.fov = fov; tmpCam.aspect = aspect; tmpCam.near = 0.1; tmpCam.far = 500; tmpCam.updateProjectionMatrix();
+    const look = new THREE.Vector3((v.min[0] + v.max[0]) / 2, (v.min[1] + v.max[1]) / 2, (v.min[2] + v.max[2]) / 2);
     const place = (d) => { tmpCam.position.copy(look).addScaledVector(dir, d); tmpCam.lookAt(look); tmpCam.updateMatrixWorld(); return corners.map((c) => c.clone().project(tmpCam)); };
-    const fits = (d) => place(d).every((p) => Math.abs(p.x) <= 0.97 && Math.abs(p.y) <= 0.97 && p.z < 1);
+    const fits = (d) => place(d).every((p) => Math.abs(p.x) <= 0.97 && Math.abs(p.y) <= 0.95 && p.z < 1);
     let dist = 30;
     for (let k = 0; k < 4; k++) {
       let lo = 1, hi = 400;
       for (let i = 0; i < 32; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
       dist = hi;
-      const ps = place(dist), ys = ps.map((p) => p.y);
+      const ys = place(dist).map((p) => p.y);
       const off = (Math.max(...ys) + Math.min(...ys)) / 2; // จัดให้อยู่กึ่งกลางแนวตั้ง
       if (Math.abs(off) < 0.01) break;
-      look.z -= off * (v.max[2] - v.min[2]) * 0.5;
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(tmpCam.quaternion);
+      look.addScaledVector(up, off * dist * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
     }
     return (fitCache[key] = { pos: look.clone().addScaledVector(dir, dist), look });
   }
-  const camPos = new THREE.Vector3(0, 20, 10), camLook = new THREE.Vector3(0, 0, -2.9);
-  function desired() { return fitView(view, camera.aspect || 1); }
-  function resize() {
+  function measure() {
     const w = container.clientWidth || 300, h = container.clientHeight || 300;
     renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    const cr = container.getBoundingClientRect();
+    Object.keys(VPS).forEach((k) => {
+      const el = container.querySelector(`[data-vp="${k}"]`);
+      const r = el ? el.getBoundingClientRect() : null;
+      rects[k] = r && r.width > 4 && r.height > 4 ? { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height } : null;
+      if (rects[k]) {
+        const c = cams[k]; c.aspect = rects[k].w / rects[k].h; c.updateProjectionMatrix();
+        const f = fitView(k, c.aspect, c.fov); c.position.copy(f.pos); c.lookAt(f.look); c.updateMatrixWorld();
+      }
+    });
   }
-  const ro = new ResizeObserver(resize); ro.observe(container); resize();
-  { const d = desired(); camPos.copy(d.pos); camLook.copy(d.look); }
+  const ro = new ResizeObserver(measure); ro.observe(container);
+  container.querySelectorAll('[data-vp]').forEach((e) => ro.observe(e));
+  measure();
 
-  // ---------- การลากและแตะ ----------
+  // ---------- การลากและแตะ (ข้ามช่องได้: ลากจากรางสไลด์ไปวางในวงเล็บ) ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.6);
   let drag = null;
   let canDrag = () => false;
-  const setNdc = (e) => { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
+  const el = renderer.domElement;
+  // หาว่านิ้วอยู่ในช่องไหน แล้วยิงลำแสงจากกล้องของช่องนั้น
+  function setNdc(e) {
+    const cr = el.getBoundingClientRect(), px = e.clientX - cr.left, py = e.clientY - cr.top;
+    const k = ['belt', 'board', 'cust'].find((n) => { const r = rects[n]; return r && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h; });
+    if (!k) return null;
+    const r = rects[k];
+    ndc.set(((px - r.x) / r.w) * 2 - 1, -((py - r.y) / r.h) * 2 + 1);
+    ray.setFromCamera(ndc, cams[k]);
+    return k;
+  }
   const hitPiece = () => { const hs = ray.intersectObjects([...pieces.values()].filter((g) => g.visible), true); return hs.length ? hs[0].object.userData.itemId : null; };
   const hitZone = () => { const hs = ray.intersectObjects(zones, false); const sl = hs.find((h) => h.object.userData.zone.startsWith('slot:')); return (sl || hs[0])?.object.userData.zone || null; };
   const paintSlots = (z) => Object.entries(slotMeshes).forEach(([k, s]) => s.mesh.material.color.set(z === 'slot:' + k ? SLOT_HOVER : SLOT_COLOR[s.k]));
-  const el = renderer.domElement;
   // ยกเลิกการลากค้าง (เช่น นิ้วหลุดจากจอ สลับแอป หรือระบบแย่งการแตะ) ให้ชิ้นกลับที่เดิม
   function cancelDrag() { if (!drag) return; drag = null; paintSlots(null); layout(); }
   const safe = (f) => (e) => { try { f(e); } catch (err) { console.error(err); drag = null; } };
   el.addEventListener('pointerdown', safe((e) => {
     if (drag) cancelDrag();
-    setNdc(e);
+    if (!setNdc(e)) return;
     const id = hitPiece();
     if (id && canDrag(id)) {
       drag = { id, g: pieces.get(id), x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId };
@@ -526,9 +560,10 @@ export function createKitchen(container) {
     if (!drag || e.pointerId !== drag.pid) return;
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) drag.moved = true;
     if (!drag.moved) return;
-    setNdc(e);
+    const k = setNdc(e);
+    if (!k) return;
     const p = new THREE.Vector3();
-    if (ray.ray.intersectPlane(dragPlane, p)) { drag.g.position.set(p.x, 0.9, p.z); }
+    if (ray.ray.intersectPlane(dragPlane, p)) { drag.g.position.set(p.x, 0.9, p.z); drag.g.visible = true; }
     paintSlots(hitZone());
   }));
   const endDrag = safe((e) => {
@@ -536,7 +571,7 @@ export function createKitchen(container) {
     const d = drag; drag = null;
     paintSlots(null);
     if (e.type === 'pointerup') {
-      if (d.moved) { setNdc(e); const z = hitZone(); if (z) emit('drop', d.id, z); }
+      if (d.moved) { if (setNdc(e)) { const z = hitZone(); if (z) emit('drop', d.id, z); } }
       else emit('tapPiece', d.id);
     }
     layout();
@@ -549,113 +584,127 @@ export function createKitchen(container) {
   // ภาพ 3 มิติหลุดเมื่อสลับแอปบางเครื่อง: ขอให้เบราว์เซอร์คืนให้ แล้ววาดต่อ
   el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelDrag(); });
 
-  // ---------- ลูกค้ารอรับอาหาร + ไรเดอร์ส่งอาหาร ----------
-  const Y = -0.15, SPOT = new THREE.Vector3(0, Y, -11.75), DOOR = new THREE.Vector3(-6.6, Y, -11.75);
-  const ROUTE = [new THREE.Vector3(5.25, Y, -0.6), new THREE.Vector3(5.25, Y, -11.75), new THREE.Vector3(1.5, Y, -11.75)];
-  const routeLen = ROUTE.slice(1).reduce((s, p, i) => s + p.distanceTo(ROUTE[i]), 0);
+  // ---------- ลูกค้ารอรับอาหาร + ไรเดอร์ส่งอาหาร (ตัวละคร Kenney) ----------
+  const Y = -0.15, SPOT = new THREE.Vector3(0, Y, -11.75), DOOR = new THREE.Vector3(-4.5, Y, -11.75);
+  // ไรเดอร์ขี่เข้ามาจากขอบขวาของช่องลูกค้า แล้วจอดข้างลูกค้า
+  const ROUTE = [new THREE.Vector3(6.2, Y, -11.35), new THREE.Vector3(1.35, Y, -11.35)];
   const D = { cust: null, cPhase: 'none', ct: 0, rider: null, dish: null, phase: 'none', t: 0, ok: null };
-  function along(u, back) { // ตำแหน่งและทิศบนเส้นทาง (u = 0..1)
-    let d = Math.max(0, Math.min(1, u)) * routeLen;
-    const pts = back ? ROUTE.slice().reverse() : ROUTE;
-    for (let i = 1; i < pts.length; i++) {
-      const seg = pts[i].distanceTo(pts[i - 1]);
-      if (d <= seg || i === pts.length - 1) { const k = Math.min(1, d / seg); const p = pts[i - 1].clone().lerp(pts[i], k); const dir = pts[i].clone().sub(pts[i - 1]); return { p, ang: Math.atan2(-dir.z, dir.x) }; }
-      d -= seg;
+  const anims = new Set(); // ตัวละครที่ต้องอัปเดตท่าทางทุกเฟรม
+  let custNo = Math.floor(Math.random() * A.CUSTOMERS.length);
+  // คำพูด/อิโมจิเหนือหัว
+  function bubble(c, text, good) {
+    let b = c.userData.bubbleSign;
+    const opt = { bg: good ? '#ffffff' : '#fff5f5', fg: good ? '#2b8a3e' : '#c92a2a', font: 120, radius: 70, border: good ? '#69db7c' : '#ff8787' };
+    if (!b) { b = standSign(text, 3.0, 0.8, opt); b.position.set(0, (c.userData.h || 2.4) + 0.75, 0.2); c.add(b); c.userData.bubbleSign = b; }
+    else setPlaneText(b, text, 3.0, 0.8, opt);
+    b.visible = !!text;
+  }
+  function play(c, clip, once) { if (c?.userData.play) c.userData.play(clip, { once }); }
+  function makeKCustomer() {
+    const name = A.CUSTOMERS[custNo++ % A.CUSTOMERS.length];
+    const c = A.character(name, 2.5);
+    if (!c) return makeCustomer(); // ยังโหลดตัวละครไม่เสร็จ: ใช้ตัวที่วาดเอง
+    c.userData.h = 2.5; c.userData.kenney = true; anims.add(c);
+    return c;
+  }
+  function makeKRider() {
+    const g = makeRider();
+    const r = A.character(A.RIDER, 1.55);
+    if (r) {
+      // แทนคนขับที่วาดเองด้วยตัวละคร Kenney ท่าขี่รถ
+      g.children.filter((m) => m.userData.riderPart).forEach((m) => { m.visible = false; });
+      r.rotation.y = Math.PI / 2; r.position.set(-0.05, 0.3, 0); g.add(r); play(r, 'drive'); anims.add(r); g.userData.char = r;
     }
+    return g;
   }
   function makeDish() {
+    const m = A.food('styrofoam-dinner', 0.75, false);
+    if (m) return m;
     const g = new THREE.Group();
     addM(g, rbox(0.62, 0.14, 0.46, 0.05), '#212529', 0, 0.07, 0);
     const dome = addM(g, new THREE.SphereGeometry(0.28, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#ced4da', 0, 0.14, 0, { metalness: 0.6, roughness: 0.3 }); dome.scale.set(1.05, 0.8, 0.8);
     return g;
   }
-  function clearRider() { [D.rider, D.dish].forEach((o) => { if (o) { scene.remove(o); disposeTree(o); } }); D.rider = D.dish = null; D.phase = 'none'; }
+  function drop(o) { if (!o) return; scene.remove(o); o.traverse((x) => anims.delete(x)); anims.delete(o); disposeTree(o); }
+  function clearRider() { drop(D.rider); drop(D.dish); D.rider = D.dish = null; D.phase = 'none'; }
   function newCustomer() {
-    if (D.cust) { scene.remove(D.cust); disposeTree(D.cust); }
-    D.cust = makeCustomer(); D.cust.position.copy(DOOR); scene.add(D.cust);
-    D.cPhase = 'enter'; D.ct = 0;
+    drop(D.cust);
+    D.cust = makeKCustomer(); D.cust.position.copy(DOOR); scene.add(D.cust);
+    D.cPhase = 'enter'; D.ct = 0; play(D.cust, 'walk');
   }
   function deliver() {
     clearRider();
-    if (!D.cust || D.cPhase === 'leave' || D.cPhase === 'gone') { newCustomer(); D.cust.position.copy(SPOT); D.cPhase = 'wait'; }
-    D.rider = makeRider(); D.rider.position.copy(ROUTE[0]); D.rider.rotation.y = Math.PI / 2; D.rider.scale.setScalar(0.01); scene.add(D.rider);
+    if (!D.cust || D.cPhase === 'leave' || D.cPhase === 'gone') { newCustomer(); D.cust.position.copy(SPOT); D.cPhase = 'wait'; play(D.cust, 'idle'); }
+    D.rider = makeKRider(); D.rider.position.copy(ROUTE[0]); D.rider.rotation.y = Math.PI; scene.add(D.rider);
     D.dish = makeDish(); D.dish.position.set(0, 0.5, BOARD_Z); scene.add(D.dish);
     D.phase = 'load'; D.t = 0; D.ok = null;
   }
   const lerpV = (a, b, k) => a.clone().lerp(b, Math.max(0, Math.min(1, k)));
   const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
-  function walk(c, t) { c.position.y = Y + Math.abs(Math.sin(t * 9)) * 0.08; [-1, 1].forEach((sd) => { const a = c.userData['arm' + sd]; if (a) a.rotation.x = Math.sin(t * 9) * 0.5 * sd; }); }
+  function walk(c, t) { if (c.userData.kenney) return; c.position.y = Y + Math.abs(Math.sin(t * 9)) * 0.08; [-1, 1].forEach((sd) => { const a = c.userData['arm' + sd]; if (a) a.rotation.x = Math.sin(t * 9) * 0.5 * sd; }); }
+  const hands = (c) => c.position.clone().add(new THREE.Vector3(0, (c.userData.h || 2.4) * 0.45, 0.45));
+  function react(ok) {
+    const c = D.cust;
+    if (ok) {
+      D.cPhase = 'happy';
+      if (c.userData.kenney) { play(c, 'emote-yes', true); bubble(c, '😄 อร่อยมาก ขอบคุณนะ!', true); } else setMood(c, 'happy', 'อร่อยมาก ขอบคุณนะ!');
+      confetti.burst(SPOT.clone().add(new THREE.Vector3(0, 2.4, 0.5)), 70); cheerT = 2.5;
+    } else {
+      D.cPhase = 'sad';
+      if (c.userData.kenney) { play(c, 'emote-no', true); bubble(c, '😢 ไม่ใช่ที่สั่งไว้…', false); } else setMood(c, 'sad', 'ไม่ใช่ที่สั่งไว้…');
+    }
+  }
   function updateDelivery(dt) {
+    anims.forEach((a) => a.userData.update?.(dt));
     const c = D.cust;
     if (c) {
       D.ct += dt;
-      if (D.cPhase === 'enter') { const k = Math.min(1, D.ct / 1.4); c.position.copy(lerpV(DOOR, SPOT, ease(k))); c.rotation.y = k < 1 ? Math.PI / 2 : 0; walk(c, D.ct); if (k >= 1) { D.cPhase = 'wait'; c.position.y = Y; setMood(c, 'wait'); } }
-      else if (D.cPhase === 'wait') { c.rotation.y = Math.sin(D.ct * 1.5) * 0.15; }
-      else if (D.cPhase === 'happy') { c.position.y = Y + Math.abs(Math.sin(D.ct * 8)) * 0.25; c.rotation.y = 0; }
-      else if (D.cPhase === 'sad') { c.rotation.y = Math.sin(D.ct * 14) * 0.35; c.position.y = Y; }
+      if (D.cPhase === 'enter') { const k = Math.min(1, D.ct / 1.6); c.position.copy(lerpV(DOOR, SPOT, k)); c.rotation.y = k < 1 ? Math.PI / 2 : 0; walk(c, D.ct); if (k >= 1) { D.cPhase = 'wait'; c.position.y = Y; if (c.userData.kenney) play(c, 'idle'); else setMood(c, 'wait'); } }
+      else if (D.cPhase === 'wait') { c.rotation.y = c.userData.kenney ? 0 : Math.sin(D.ct * 1.5) * 0.15; }
+      else if (D.cPhase === 'happy') { if (!c.userData.kenney) c.position.y = Y + Math.abs(Math.sin(D.ct * 8)) * 0.25; c.rotation.y = 0; }
+      else if (D.cPhase === 'sad') { if (!c.userData.kenney) c.rotation.y = Math.sin(D.ct * 14) * 0.35; c.position.y = Y; }
       else if (D.cPhase === 'leave') {
-        const k = Math.min(1, D.ct / 1.8); c.position.copy(lerpV(SPOT, DOOR, ease(k))); c.rotation.y = -Math.PI / 2; walk(c, D.ct);
-        if (D.ok && D.dish && D.phase === 'leave') D.dish.position.copy(c.position).add(new THREE.Vector3(0, 1.35, 0.55));
-        if (k >= 1) { scene.remove(c); disposeTree(c); D.cust = null; D.cPhase = 'gone'; }
+        const k = Math.min(1, D.ct / 1.8); c.position.copy(lerpV(SPOT, DOOR, k)); c.rotation.y = -Math.PI / 2; walk(c, D.ct);
+        if (D.ok && D.dish && D.phase === 'leave') D.dish.position.copy(hands(c));
+        if (k >= 1) { drop(c); D.cust = null; D.cPhase = 'gone'; }
       }
     }
     if (D.phase === 'none') return;
     D.t += dt;
     const r = D.rider;
-    const onBox = () => r.position.clone().add(new THREE.Vector3(0, 1.45, 0));
-    if (D.phase === 'load') { // ยกจานจากกระดานใส่กล่องไรเดอร์
-      const k = Math.min(1, D.t / 0.55);
-      r.scale.setScalar(Math.min(1, 0.01 + k * 1.4) * r.userData.size);
-      const p = lerpV(new THREE.Vector3(0, 0.5, BOARD_Z), onBox(), k); p.y += Math.sin(k * Math.PI) * 1.4; D.dish.position.copy(p);
-      if (k >= 1) { D.phase = 'go'; D.t = 0; }
-    } else if (D.phase === 'go') { // ขับไปหาลูกค้า
-      const k = Math.min(1, D.t / 2.1);
-      const a = along(ease(k)); r.position.copy(a.p); r.rotation.y = a.ang; r.position.y = Y + Math.abs(Math.sin(D.t * 20)) * 0.03;
+    const onBox = () => r.position.clone().add(new THREE.Vector3(0.4, 1.0, 0));
+    if (D.phase === 'load') { // อาหารลอยขึ้นจากกระดานคำตอบ แล้วไปอยู่บนรถไรเดอร์
+      const k = Math.min(1, D.t / 0.5);
+      D.dish.position.set(0, 0.5 + k * 2.5, BOARD_Z - k * 1.5); D.dish.scale.setScalar(Math.max(0.01, 1 - k));
+      if (k >= 1) { D.phase = 'go'; D.t = 0; D.dish.scale.setScalar(1); }
+    } else if (D.phase === 'go') { // ขี่เข้ามาหาลูกค้า
+      const k = Math.min(1, D.t / 1.6);
+      r.position.copy(lerpV(ROUTE[0], ROUTE[1], ease(k))); r.rotation.y = Math.PI; r.position.y = Y + Math.abs(Math.sin(D.t * 20)) * 0.03;
       D.dish.position.copy(onBox());
       if (k >= 1) { D.phase = 'wait'; D.t = 0; }
     } else if (D.phase === 'wait') {
       D.dish.position.copy(onBox());
-      if (D.ok !== null && D.cust) {
-        D.phase = 'react'; D.t = 0; D.ct = 0;
-        if (D.ok) { D.cPhase = 'happy'; setMood(D.cust, 'happy', 'อร่อยมาก ขอบคุณนะ!'); confetti.burst(SPOT.clone().add(new THREE.Vector3(0, 2, 0.5)), 70); cheerT = 2.5; }
-        else { D.cPhase = 'sad'; setMood(D.cust, 'sad', 'ไม่ใช่ที่สั่งไว้…'); }
-      }
+      if (D.ok !== null && D.cust) { D.phase = 'react'; D.t = 0; D.ct = 0; react(D.ok); }
     } else if (D.phase === 'react') {
-      if (D.ok && D.cust) D.dish.position.copy(lerpV(onBox(), D.cust.position.clone().add(new THREE.Vector3(0, 1.35, 0.55)), D.t / 0.6));
-      if (D.t >= 1.6) {
-        D.phase = 'leave'; D.t = 0;
-        if (D.cust) { D.cPhase = 'leave'; D.ct = 0; D.cust.userData.bubble.visible = false; }
+      if (D.ok && D.cust) { D.dish.position.copy(lerpV(onBox(), hands(D.cust), D.t / 0.6)); if (D.t > 0.6 && D.cust.userData.kenney && !D.held) { D.held = true; } }
+      if (D.t >= 1.8) {
+        D.phase = 'leave'; D.t = 0; D.held = false;
+        if (D.cust) { D.cPhase = 'leave'; D.ct = 0; bubble(D.cust, ''); if (D.cust.userData.kenney) play(D.cust, D.ok ? 'walk' : 'walk'); else D.cust.userData.bubble.visible = false; }
         emit('delivered', D.ok);
       }
-    } else if (D.phase === 'leave') { // ไรเดอร์ขับกลับ (ตอบผิด = เอาจานกลับไปด้วย)
-      const k = Math.min(1, D.t / 2.0);
-      const a = along(ease(k), true); r.position.copy(a.p); r.rotation.y = a.ang;
-      if (!D.ok) D.dish.position.copy(onBox());
-      if (k >= 1) { r.scale.setScalar(Math.max(0.01, 1 - (D.t - 2.0) * 4) * r.userData.size); if (D.t > 2.25) clearRider(); }
+    } else if (D.phase === 'leave') { // ไรเดอร์ขี่ออกไป (ตอบผิด = เอาอาหารกลับไปด้วย)
+      const k = Math.min(1, D.t / 1.4);
+      r.position.copy(lerpV(ROUTE[1], ROUTE[0], ease(k))); r.rotation.y = 0;
+      if (!D.ok) D.dish.position.copy(r.position.clone().add(new THREE.Vector3(-0.4, 1.0, 0)));
+      if (k >= 1) clearRider();
     }
   }
-  // ปุ่มเสิร์ฟวางใต้กระดานคำตอบเสมอ (ตามตำแหน่งบนจอจริง)
-  let anchorEl = null;
-  const anchorPt = new THREE.Vector3(0, 0.1, BOARD_Z + 1.12);
-  function placeAnchor() {
-    if (!anchorEl) return;
-    const p = anchorPt.clone().project(camera);
-    const w = container.clientWidth, h = container.clientHeight, eh = anchorEl.offsetHeight || 50;
-    const top = Math.max(6, Math.min(h - eh - 6, (1 - p.y) / 2 * h + 4));
-    anchorEl.style.left = Math.max(80, Math.min(w - 80, (p.x + 1) / 2 * w)) + 'px';
-    anchorEl.style.top = top + 'px';
-  }
 
-  // ---------- วนเรนเดอร์ ----------
+  // ---------- วนเรนเดอร์ (วาด 3 ช่องด้วยกล้องของแต่ละช่อง) ----------
   const clock = new THREE.Clock();
-  let alive = true, shakeT = 0;
+  let alive = true, shakeT = 0, cheerT = 0;
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
-    const d = desired();
-    camPos.lerp(d.pos, 0.08); camLook.lerp(d.look, 0.08);
-    camera.position.copy(camPos);
-    if (shakeT > 0) { shakeT -= dt; camera.position.x += Math.sin(shakeT * 60) * 0.12; }
-    camera.lookAt(camLook);
     // รางเลื่อนต่อไปจนกว่าชิ้นที่ถูกจะถูกหยิบออกครบ แล้วค่อย ๆ หยุด
     if (state.order) {
       const P = state.order.pantry || {};
@@ -683,8 +732,18 @@ export function createKitchen(container) {
     updateDelivery(dt);
     confetti.update(dt);
     stands.userData.update(clock.elapsedTime, cheerT > 0); if (cheerT > 0) cheerT -= dt;
-    renderer.render(scene, camera);
-    placeAnchor();
+    const H = container.clientHeight;
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, container.clientWidth, H); renderer.setClearColor('#140f22', 1); renderer.clear();
+    renderer.setScissorTest(true);
+    Object.keys(VPS).forEach((k) => {
+      const r = rects[k]; if (!r) return;
+      const cam = cams[k];
+      if (k === 'board' && shakeT > 0) { shakeT -= dt; const f = fitView(k, cam.aspect, cam.fov); cam.position.copy(f.pos); cam.position.x += Math.sin(shakeT * 60) * 0.12; cam.lookAt(f.look); }
+      renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h);
+      renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
+      renderer.render(scene, cam);
+    });
+    renderer.setScissorTest(false);
   }
   // ถ้าเฟรมใดผิดพลาด ให้วาดเฟรมต่อไปได้เสมอ (ไม่ให้ฉากค้างจนต้องเปิดแอปใหม่)
   function loop() {
@@ -692,26 +751,32 @@ export function createKitchen(container) {
     try { frame(); } catch (err) { console.error(err); }
     requestAnimationFrame(loop);
   }
-  let cheerT = 0;
   loop();
+  // โหลดอาหารและตัวละคร Kenney เสร็จเมื่อไร ก็เปลี่ยนชิ้นที่วาดเองเป็นโมเดลจริง
+  A.preloadFood().then(() => { if (state.order) { orderId = null; api.setState(state); } addDecor(); });
+  A.preloadChars().then(() => { // ตัวละครโหลดเสร็จ: เปลี่ยนลูกค้าที่วาดเองเป็นตัวละคร Kenney
+    if (D.cust && !D.cust.userData.kenney && (D.cPhase === 'wait' || D.cPhase === 'enter')) {
+      const pos = D.cust.position.clone(); drop(D.cust);
+      D.cust = makeKCustomer(); D.cust.position.copy(pos); scene.add(D.cust); play(D.cust, D.cPhase === 'enter' ? 'walk' : 'idle');
+    }
+  });
 
   const api = {
-    // ตำแหน่งบนจอของชิ้น/โซน (ใช้ตรวจสอบและช่วยแนะนำ)
+    // ตำแหน่งบนจอของชิ้น/โซน (ใช้ตรวจสอบ): ชิ้นบนรางดูจากกล้องราง ชิ้นในวงเล็บดูจากกล้องคำตอบ
     screenOf(key) {
-      let p = null;
-      if (pieces.has(key)) p = pieces.get(key).position.clone();
-      else { const z = zones.find((m) => m.userData.zone === key); if (z) p = z.getWorldPosition(new THREE.Vector3()); }
-      if (!p) return null;
-      camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld();
-      p.project(camera);
-      const r = el.getBoundingClientRect();
-      return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+      let p = null, k = 'board';
+      if (pieces.has(key)) { p = pieces.get(key).position.clone(); if (pieces.get(key).userData.onBelt) k = 'belt'; }
+      else { const z = zones.find((m) => m.userData.zone === key); if (z) { p = z.getWorldPosition(new THREE.Vector3()); if (key === 'pantry') k = 'belt'; } }
+      const r = rects[k];
+      if (!p || !r) return null;
+      p.project(cams[k]);
+      const cr = el.getBoundingClientRect();
+      return { x: cr.left + r.x + (p.x + 1) / 2 * r.w, y: cr.top + r.y + (1 - p.y) / 2 * r.h };
     },
     on(ev, f) { (handlers[ev] = handlers[ev] || []).push(f); },
     setCanDrag(f) { canDrag = f; },
-    setView(v) { view = v; },
     setBeltSpeed(m) { beltMult = m; },
-    getView() { return view; },
+    relayout() { measure(); },
     setState({ order, selected }) {
       if (!order) return;
       state = { order, selected };
@@ -727,10 +792,17 @@ export function createKitchen(container) {
     hasCustomer() { return !!D.cust && D.cPhase !== 'leave' && D.cPhase !== 'gone'; },
     deliver() { deliver(); },
     setResult(ok) { D.ok = !!ok; },
-    setAnchor(el) { anchorEl = el; },
     shake() { shakeT = 0.4; },
     dispose() { alive = false; ro.disconnect(); renderer.dispose(); el.remove(); },
   };
+  // ของตกแต่งที่จุดรับอาหาร (หม้อ เขียง มีด กระทะ)
+  let decorDone = false;
+  function addDecor() {
+    if (decorDone) return; decorDone = true;
+    [['pot-stew', 0.9, -2.0, -11.2, 0], ['cutting-board', 0.9, -1.0, -11.0, 0.3], ['knife-block', 0.55, -1.15, -11.55, 0], ['frying-pan', 0.9, 2.9, -12.3, -0.6]].forEach(([n, len, x, z, ry]) => {
+      const m = A.food(n, len, false); if (!m) return; m.position.set(x, Y, z); m.rotation.y = ry; scene.add(m);
+    });
+  }
   fontWatchers.add(() => { if (state.order) { orderId = null; api.setState(state); } });
   container.__kitchen = api;
   return api;
@@ -754,6 +826,8 @@ export function createOverview(container) {
   let cheerT = 0;
 
   const groups = new Map(); // teamId -> { g, orderId, slots, plates, served }
+  const chefAnims = new Set();
+  A.preloadChars([A.CHEF]).then(() => groups.forEach((info) => { info.membersKey = ''; }));
   let layoutInfo = { cols: 1, rows: 1, n: 0 };
   const SP = 9.5, OB_Z = -0.45;
 
@@ -786,9 +860,17 @@ export function createOverview(container) {
     const key = members.map((m) => m.name + m.bot).join('|');
     if (key === info.membersKey) return;
     info.membersKey = key;
-    if (info.chefs) info.g.remove(info.chefs);
+    if (info.chefs) { info.chefs.traverse((o) => chefAnims.delete(o)); info.g.remove(info.chefs); }
     const cg = new THREE.Group(); info.chefs = cg; info.g.add(cg);
     members.forEach((m, i) => {
+      // เชฟ Kenney (ถ้าโหลดแล้ว) ไม่เช่นนั้นใช้ตัวที่วาดเอง
+      const k = !m.bot && A.character(A.CHEF, 1.9);
+      if (k) {
+        k.userData.play('idle'); chefAnims.add(k);
+        const nm = standSign(m.name, 1.75, 0.42, { bg: 'rgba(0,0,0,0.6)', fg: '#fff', font: 120, radius: 40 }); nm.position.y = 2.3; k.add(nm);
+        k.position.set((i - (members.length - 1) / 2) * 1.85, 0, -2.7); k.userData.phase = 0; k.userData.kenney = true;
+        cg.add(k); return;
+      }
       const c = new THREE.Group();
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.45, 4, 12), new THREE.MeshStandardMaterial({ color: m.bot ? '#adb5bd' : '#ffffff' }));
       body.position.y = 0.55; body.castShadow = true; c.add(body);
@@ -841,9 +923,10 @@ export function createOverview(container) {
     camera.lookAt(0, 0, 0.6);
     groups.forEach((info) => {
       info.plates.forEach((p) => { if (p.userData.drop > 0) { p.userData.drop = Math.max(0, p.userData.drop - dt * 3); p.position.y = p.userData.baseY + p.userData.drop; } });
-      if (info.chefs) info.chefs.children.forEach((c) => { c.position.y = Math.abs(Math.sin(t * 3 + c.userData.phase)) * 0.12; });
+      if (info.chefs) info.chefs.children.forEach((c) => { if (!c.userData.kenney) c.position.y = Math.abs(Math.sin(t * 3 + c.userData.phase)) * 0.12; });
       if (info.bump > 0) { info.bump -= dt; info.g.position.y = info.bump > 0 ? Math.sin(info.bump * 20) * 0.15 : 0; }
     });
+    chefAnims.forEach((c) => c.userData.update(dt));
     confetti.update(dt);
     beams.forEach((b, i) => { b.rotation.z = Math.sin(t * 0.5 + i * 2.1) * 0.35; b.rotation.x = Math.cos(t * 0.4 + i) * 0.2; });
     if (stands) stands.userData.update(t, cheerT > 0); if (cheerT > 0) cheerT -= dt;
