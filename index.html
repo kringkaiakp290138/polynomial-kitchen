@@ -468,6 +468,17 @@ function render() {
     S.kitchen.on('delivered', () => { $('#delivPop').classList.add('hidden'); if (S.hold) { S.hold.delivered = true; maybeShowCard(); } });
     applySpeed(false);
   }
+  // เกมใหม่ (เช่น กดฝึกอีกรอบ/เล่นอีกรอบ): ล้างจานที่ค้างส่งจากเกมก่อน ไม่ให้ล็อกการลากวาง
+  const gk = R.meta?.startAt || 0;
+  if (S.gameKey !== gk) {
+    const had = S.gameKey !== undefined;
+    S.gameKey = gk;
+    if (had && (S.hold || !$('#delivPop').classList.contains('hidden') || !$('#resCard').classList.contains('hidden'))) {
+      S.hold = null; S.selected = null;
+      $('#delivPop').classList.add('hidden'); $('#resCard').classList.add('hidden');
+      S.kitchen.newCustomer();
+    }
+  }
   renderGame();
 }
 
@@ -675,7 +686,7 @@ async function leaveAway(expired) {
   }
   S.host?.stop(); S.host = null;
   if (S.unsub) { S.unsub(); S.unsub = null; }
-  S.room = null; S.tid = null; S.hold = null;
+  S.room = null; S.tid = null; S.hold = null; S.gameKey = undefined;
 }
 $('#btnResume').onclick = async () => {
   $('#resumeBox').classList.add('hidden');
