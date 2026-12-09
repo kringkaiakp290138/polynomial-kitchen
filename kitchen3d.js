@@ -259,9 +259,10 @@ function natureRing(scene, rIn, rOut, n, cz = 0) {
 
 
 function makeRenderer(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false; // คำนวณเงาครั้งเดียวต่อเฟรม (เดิมคำนวณซ้ำทั้ง 3 ช่อง ทำให้มือถือวาดช้า)
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.style.touchAction = 'none';
   container.appendChild(renderer.domElement);
@@ -377,6 +378,7 @@ function makeRider() {
 const SHELF_Z = -6.05, BOARD_Z = -1.45, SLOT_SCALE = 0.8;
 // รางสไลด์วัตถุดิบ 2 ราง เลื่อนจากขวาไปซ้าย วนจนกว่าจะเลือกชิ้นที่ถูกครบ
 const BELT_Z = [-7.1, -5.0], BELT_LOOP = 11, BELT_SPEED = 0.85, BELT_SHOW = 3.55;
+const HIST_MS = 1200; // ช่วงเวลาย้อนหลังที่ยอมให้แตะโดนชิ้นบนรางสไลด์
 function stripeTex() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
   const g = c.getContext('2d'); g.fillStyle = '#c99a62'; g.fillRect(0, 0, 128, 64);
@@ -601,19 +603,21 @@ export function createKitchen(container) {
     ray.setFromCamera(ndc, cams[k]);
     return k;
   }
-  // หาชิ้นที่นิ้วแตะ: ใช้การยิงเส้นตรงไปโดนชิ้นก่อน ถ้าไม่โดน ใช้ชิ้นที่อยู่ใกล้จุดแตะที่สุดบนจอ (ช่วยให้แตะติดง่ายขึ้นบนมือถือ)
+  // หาชิ้นที่นิ้วแตะ: ยิงเส้นตรงไปโดนชิ้นก่อน ถ้าไม่โดน (บนรางสไลด์) ดูว่านิ้วแตะใกล้ชิ้นไหนที่สุด
+  // โดยเทียบทั้งตำแหน่งปัจจุบันและตำแหน่งย้อนหลังไม่เกิน HIST_MS เพราะภาพที่ผู้เล่นเห็นบนมือถืออาจช้ากว่าตำแหน่งจริง
+  // ยิ่งสายพานเร็ว ระยะคลาดยิ่งมาก (อาการ "รอบแรกลากไม่ติด แต่ปรับช้าสุดแล้วลากได้")
   const hitPiece = (k) => {
     const hs = ray.intersectObjects([...pieces.values()].filter((g) => g.visible), true);
     const id = hs.find((h) => h.object.userData.itemId)?.object.userData.itemId;
-    if (id || k !== 'belt' || !lastPt) return id || null; // ใช้ชิ้นที่ใกล้ที่สุดเฉพาะบนรางสไลด์
-    const r = rects[k]; let best = null, bd = Infinity;
+    if (id || k !== 'belt' || !lastPt) return id || null;
+    const r = rects[k], cam = cams[k], v = new THREE.Vector3(); let best = null, bd = Infinity;
+    const dist = (x, y, z) => { v.set(x, y + 0.2, z).project(cam); return Math.hypot(r.x + (v.x + 1) / 2 * r.w - lastPt.px, r.y + (1 - v.y) / 2 * r.h - lastPt.py); };
     pieces.forEach((g, pid) => {
-      if (!g.visible || (k === 'belt') !== !!g.userData.onBelt) return;
-      const p = g.position.clone(); p.y += 0.2; p.project(cams[k]);
-      const d = Math.hypot(r.x + (p.x + 1) / 2 * r.w - lastPt.px, r.y + (1 - p.y) / 2 * r.h - lastPt.py);
-      if (d < bd) { bd = d; best = pid; }
+      if (!g.userData.onBelt) return;
+      const pts = [...(g.userData.hist || []).filter((h) => h.v), ...(g.visible ? [{ x: g.position.x, z: g.position.z }] : [])];
+      pts.forEach((h) => { const d = dist(h.x, g.position.y, h.z); if (d < bd) { bd = d; best = pid; } });
     });
-    return bd < Math.max(30, r.w * 0.07) ? best : null;
+    return bd < Math.max(34, r.w * 0.09) ? best : null;
   };
   const hitZone = () => { const hs = ray.intersectObjects(zones, false); const sl = hs.find((h) => h.object.userData.zone.startsWith('slot:')); return (sl || hs[0])?.object.userData.zone || null; };
   const paintSlots = (z) => Object.entries(slotMeshes).forEach(([k, s]) => s.mesh.material.color.set(z === 'slot:' + k ? SLOT_HOVER : SLOT_COLOR[s.k]));
@@ -801,6 +805,10 @@ export function createKitchen(container) {
         const far = Math.abs(g.position.x - x) > 1.5 || Math.abs(g.position.z - z) > 0.6;
         if (far) g.position.lerp(new THREE.Vector3(x, y, z), 0.25); else g.position.set(x, y, z);
         g.visible = Math.abs(x) < BELT_SHOW;
+        // จำตำแหน่งย้อนหลังสั้น ๆ ไว้ใช้ตอนแตะ (ภาพบนจอมือถือช้ากว่าตำแหน่งจริงได้ โดยเฉพาะตอนเครื่องยังโหลดของช่วงแรก)
+        const hist = g.userData.hist || (g.userData.hist = []);
+        hist.push({ t: performance.now(), x: g.position.x, z: g.position.z, v: g.visible });
+        while (hist.length > 2 && performance.now() - hist[0].t > HIST_MS) hist.shift();
       });
     }
     pieces.forEach((g) => {
@@ -813,6 +821,7 @@ export function createKitchen(container) {
     confetti.update(dt);
     stands.userData.update(clock.elapsedTime, cheerT > 0); if (cheerT > 0) cheerT -= dt;
     const H = container.clientHeight;
+    renderer.shadowMap.needsUpdate = true;
     renderer.setScissorTest(false); renderer.setViewport(0, 0, container.clientWidth, H); renderer.setClearColor(WOOD_GAP, 1); renderer.clear();
     renderer.setScissorTest(true);
     Object.keys(VPS).forEach((k) => {
