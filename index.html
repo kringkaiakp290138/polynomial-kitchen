@@ -457,6 +457,8 @@ function render() {
   if (!S.tid) { show('scrLobby'); $('#lobbyName').textContent = S.name + ' (กำลังเตรียมครัว…)'; return; }
   const wasHidden = $('#game').classList.contains('hidden');
   show('game');
+  // ปิดแป้นพิมพ์มือถือที่อาจค้างจากการพิมพ์ชื่อ ไม่ให้บังจอเกม
+  if (wasHidden && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (wasHidden && S.kitchen) S.kitchen.relayout();
   if (!S.kitchen) {
     S.kitchen = createKitchen($('#stage'));

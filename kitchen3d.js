@@ -580,8 +580,20 @@ export function createKitchen(container) {
   let canDrag = () => false;
   const el = renderer.domElement;
   // หาว่านิ้วอยู่ในช่องไหน แล้วยิงลำแสงจากกล้องของช่องนั้น
+  // ตรวจตำแหน่งช่องบนจอใหม่ทุกครั้งที่แตะ (เผื่อหน้าจอขยับ/เปลี่ยนขนาดโดยที่ระบบไม่แจ้ง เช่น แป้นพิมพ์มือถือเพิ่งปิด)
+  function freshRects() {
+    const cr = container.getBoundingClientRect();
+    const moved = Object.keys(VPS).some((k) => {
+      const e2 = container.querySelector(`[data-vp="${k}"]`), r = e2 ? e2.getBoundingClientRect() : null, o = rects[k];
+      if (!r || !o) return !!r !== !!o;
+      return Math.abs(r.left - cr.left - o.x) > 1 || Math.abs(r.top - cr.top - o.y) > 1 || Math.abs(r.width - o.w) > 1 || Math.abs(r.height - o.h) > 1;
+    });
+    if (moved || Math.abs(container.clientWidth - el.clientWidth) > 1 || Math.abs(container.clientHeight - el.clientHeight) > 1) measure();
+  }
+  let lastPt = null;
   function setNdc(e) {
     const cr = el.getBoundingClientRect(), px = e.clientX - cr.left, py = e.clientY - cr.top;
+    lastPt = { px, py };
     const k = ['belt', 'board', 'cust'].find((n) => { const r = rects[n]; return r && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h; });
     if (!k) return null;
     const r = rects[k];
@@ -589,7 +601,20 @@ export function createKitchen(container) {
     ray.setFromCamera(ndc, cams[k]);
     return k;
   }
-  const hitPiece = () => { const hs = ray.intersectObjects([...pieces.values()].filter((g) => g.visible), true); return hs.length ? hs[0].object.userData.itemId : null; };
+  // หาชิ้นที่นิ้วแตะ: ใช้การยิงเส้นตรงไปโดนชิ้นก่อน ถ้าไม่โดน ใช้ชิ้นที่อยู่ใกล้จุดแตะที่สุดบนจอ (ช่วยให้แตะติดง่ายขึ้นบนมือถือ)
+  const hitPiece = (k) => {
+    const hs = ray.intersectObjects([...pieces.values()].filter((g) => g.visible), true);
+    const id = hs.find((h) => h.object.userData.itemId)?.object.userData.itemId;
+    if (id || k !== 'belt' || !lastPt) return id || null; // ใช้ชิ้นที่ใกล้ที่สุดเฉพาะบนรางสไลด์
+    const r = rects[k]; let best = null, bd = Infinity;
+    pieces.forEach((g, pid) => {
+      if (!g.visible || (k === 'belt') !== !!g.userData.onBelt) return;
+      const p = g.position.clone(); p.y += 0.2; p.project(cams[k]);
+      const d = Math.hypot(r.x + (p.x + 1) / 2 * r.w - lastPt.px, r.y + (1 - p.y) / 2 * r.h - lastPt.py);
+      if (d < bd) { bd = d; best = pid; }
+    });
+    return bd < Math.max(30, r.w * 0.07) ? best : null;
+  };
   const hitZone = () => { const hs = ray.intersectObjects(zones, false); const sl = hs.find((h) => h.object.userData.zone.startsWith('slot:')); return (sl || hs[0])?.object.userData.zone || null; };
   const paintSlots = (z) => Object.entries(slotMeshes).forEach(([k, s]) => s.mesh.material.color.set(z === 'slot:' + k ? SLOT_HOVER : SLOT_COLOR[s.k]));
   // ยกเลิกการลากค้าง (เช่น นิ้วหลุดจากจอ สลับแอป หรือระบบแย่งการแตะ) ให้ชิ้นกลับที่เดิม
@@ -597,8 +622,10 @@ export function createKitchen(container) {
   const safe = (f) => (e) => { try { f(e); } catch (err) { console.error(err); drag = null; } };
   el.addEventListener('pointerdown', safe((e) => {
     if (drag) cancelDrag();
-    if (!setNdc(e)) return;
-    const id = hitPiece();
+    freshRects();
+    const vk = setNdc(e);
+    if (!vk) return;
+    const id = hitPiece(vk);
     if (id && canDrag(id)) {
       drag = { id, g: pieces.get(id), x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId };
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* บางเครื่องไม่รองรับ */ }
