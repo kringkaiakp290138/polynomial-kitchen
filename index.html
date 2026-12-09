@@ -82,7 +82,7 @@
       <label for="tOrg">ชื่อผู้จัด</label><input id="tOrg" maxlength="20" placeholder="เช่น ต้นกล้า">
       <label for="tName">ชื่อรายการ</label><input id="tName" maxlength="40" placeholder="เช่น ศึกเชฟพหุนาม ม.2">
       <label for="tFormat">รูปแบบ</label>
-      <select id="tFormat"><option value="league">ลีกพบกันหมด นัดเดียว (แบบลาลีกา)</option><option value="cup">แบ่งกลุ่ม + น็อกเอาต์ จนถึงรอบชิง</option></select>
+      <select id="tFormat"><option value="league">ลีกฤดูกาล (พบกันหมด)</option><option value="cup">แบ่งกลุ่ม + น็อกเอาต์ จนถึงรอบชิง</option><option value="knockout">แพ้คัดออก (ชนะเข้ารอบต่อไป จนได้แชมป์)</option></select>
       <div id="tLeagueBox"><label for="tTeams">จำนวนผู้เล่น</label><select id="tTeams"></select></div>
       <div id="tCupBox" class="hidden row" style="gap:8px;flex-wrap:nowrap">
         <div class="grow"><label for="tGroups">จำนวนกลุ่ม</label><select id="tGroups"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></div>
@@ -208,7 +208,7 @@ import * as E from './engine.js';
 import { SOLO_TIP, isBot, $, $$, esc, toast, fmtClock, beep, ask } from './common.js';
 import { createKitchen } from './kitchen3d.js';
 import { createHost } from './host.js';
-import { standings, tableHtml, matchHtml, teamLabel } from './tourney.js';
+import { standings, tableHtml, matchHtml, teamLabel, FORMAT_NAMES } from './tourney.js';
 import { TEAM_THEMES } from './common.js';
 
 const S = { code: null, sid: null, name: '', room: null, tid: null, kitchen: null, selected: null,
@@ -710,11 +710,19 @@ $('#btnQuit').onclick = async () => {
 const tpath = (p = '') => `tournaments/${S.tour.code}${p ? '/' + p : ''}`;
 // ---------- ผู้จัด (นักเรียน) สร้างทัวร์นาเมนต์ ----------
 $('#tTeams').innerHTML = Array.from({ length: 19 }, (_, i) => `<option ${i + 2 === 6 ? 'selected' : ''}>${i + 2}</option>`).join('');
+// แพ้คัดออก: นับรอบ (รอบไหนเหลือคนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน) จนถึงรอบชิง
+function koRounds(n) { let m = n, r = 0, bots = 0; for (;;) { if (m % 2) { m++; bots++; } if (m === 4) return { r: r + 2, bots }; if (m === 2) return { r: r + 1, bots }; m /= 2; r++; } }
+// จำนวนผู้เล่น: ลีก 2–20 คน · แพ้คัดออก 4–20 คน
+function teamOptions(sel, fmt) { const min = fmt === 'knockout' ? 4 : 2, cur = Math.max(min, +sel.value || 6); sel.innerHTML = Array.from({ length: 21 - min }, (_, i) => `<option ${i + min === cur ? 'selected' : ''}>${i + min}</option>`).join(''); }
 function tourSummary() {
   const fmt = $('#tFormat').value;
-  $('#tLeagueBox').classList.toggle('hidden', fmt !== 'league'); $('#tCupBox').classList.toggle('hidden', fmt !== 'cup');
+  $('#tLeagueBox').classList.toggle('hidden', fmt === 'cup'); $('#tCupBox').classList.toggle('hidden', fmt !== 'cup');
+  if (fmt !== 'cup' && $('#tTeams').dataset.fmt !== fmt) { teamOptions($('#tTeams'), fmt); $('#tTeams').dataset.fmt = fmt; }
   const min = +$('#tMin').value;
-  if (fmt === 'league') {
+  if (fmt === 'knockout') {
+    const n = +$('#tTeams').value, k = koRounds(n);
+    $('#tSummary').textContent = `${n} คน สุ่มจับคู่รอบแรก ผู้ชนะเข้ารอบต่อไป แข่ง ${k.r} รอบจนถึงรอบชิง (นัดชิงชนะเลิศและนัดชิงอันดับ 3 แข่งพร้อมกัน)${k.bots ? ` รอบไหนเหลือคนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน` : ''} ใช้เวลาประมาณ ${Math.round(k.r * (min + 0.75))} นาที`;
+  } else if (fmt === 'league') {
     const n = +$('#tTeams').value, rounds = n % 2 ? n : n - 1;
     $('#tSummary').textContent = `${n} คน แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีคนพักนัดละ 1 คน)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
   } else {
@@ -739,7 +747,7 @@ $('#btnTourCreate').onclick = async () => {
     const code = await newTourCode();
     const fmt = $('#tFormat').value;
     const meta = { owner: S.uid, ownerKind: 'student', organizerName: org, name, format: fmt, level: +$('#tLevel').value, minutes: +$('#tMin').value, teamSize: 1, breakSec: 30, status: 'register', paused: false, createdAt: fb.now() };
-    if (fmt === 'league') meta.numTeams = +$('#tTeams').value;
+    if (fmt !== 'cup') meta.numTeams = +$('#tTeams').value;
     else { meta.groups = +$('#tGroups').value; meta.perGroup = +$('#tPer').value; meta.numTeams = meta.groups * meta.perGroup; }
     await fb.set(`tournaments/${code}/meta`, meta);
     location.href = `tournament.html?t=${code}`;
@@ -837,7 +845,7 @@ function renderTour() {
   const T = S.tourT; if (!T?.meta) return;
   const m = T.meta, mine = myTeamId(T);
   $('#trName').textContent = m.name;
-  $('#trInfo').textContent = `${m.format === 'league' ? 'ลีกพบกันหมด' : 'แบ่งกลุ่ม + น็อกเอาต์'} · ${E.LEVELS[m.level]?.short || ''} · นัดละ ${m.minutes} นาที · เล่นเดี่ยว`;
+  $('#trInfo').textContent = `${FORMAT_NAMES[m.format] || ''} · ${E.LEVELS[m.level]?.short || ''} · นัดละ ${m.minutes} นาที · เล่นเดี่ยว`;
   setHTML($('#trMe'), `<div class="tour-me">👤 <b>${esc(S.name)}</b> ${mine ? '· สมัครแล้ว' : '· ยังไม่ได้สมัคร'}</div>`);
   // สมัคร: เข้าหน้านี้แล้วระบบสมัครให้อัตโนมัติ
   if (m.status === 'register') {
@@ -860,7 +868,7 @@ function renderTour() {
     enterMatch(myMatch.room); return;
   }
   let head = '';
-  if (m.status === 'finished') head = `<div class="center"><div style="font-size:2.6rem">🏆</div><h2>แชมป์: ${teamLabel(T, m.champion)}</h2>${m.runnerUp ? `<p>🥈 รองแชมป์: ${teamLabel(T, m.runnerUp)}</p>` : ''}${m.champion === mine ? '<h3>🎊 ยินดีด้วย คุณเป็นแชมป์!</h3>' : ''}</div>`;
+  if (m.status === 'finished') head = `<div class="center"><div style="font-size:2.6rem">🏆</div><h2>แชมป์: ${teamLabel(T, m.champion)}</h2>${m.third ? `<p>🥈 รองชนะเลิศอันดับ 1: ${teamLabel(T, m.runnerUp)}<br>🥉 รองชนะเลิศอันดับ 2: ${teamLabel(T, m.third)}</p>` : m.runnerUp ? `<p>🥈 รองแชมป์: ${teamLabel(T, m.runnerUp)}</p>` : ''}${m.champion === mine ? '<h3>🎊 ยินดีด้วย คุณเป็นแชมป์!</h3>' : ''}</div>`;
   else if (!mine) head = '<p class="center">คุณไม่ได้อยู่ในรายชื่อผู้แข่งขัน ชมตารางการแข่งขันได้</p>';
   else if (myMatch) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h2 style="margin:4px 0">${teamLabel(T, myMatch.a)} <span style="color:#c8553d">VS</span> ${teamLabel(T, myMatch.b)}</h2><div id="tourCount" class="bigcount"></div></div>`;
   else if ((round?.byes || []).includes(mine)) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h3>😌 คุณได้พักนัดนี้</h3><div id="tourCount" class="bigcount"></div></div>`;

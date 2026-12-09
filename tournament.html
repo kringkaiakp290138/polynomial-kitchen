@@ -86,7 +86,7 @@
 import { fb, configured } from './fb.js';
 import * as E from './engine.js';
 import { $, $$, esc, toast, fmtClock, beep, isBot, ask } from './common.js';
-import { createTourHost, standings, tableHtml, matchHtml, teamLabel, GROUP_NAMES } from './tourney.js';
+import { createTourHost, standings, tableHtml, matchHtml, teamLabel, GROUP_NAMES, FORMAT_NAMES } from './tourney.js';
 import { createOverview } from './kitchen3d.js';
 
 const code = new URLSearchParams(location.search).get('t');
@@ -130,7 +130,7 @@ else fb.onUser(async (u) => {
   setInterval(tick, 250);
 });
 
-const FORMAT = { league: 'ลีกพบกันหมด (นัดเดียว)', cup: 'แบ่งกลุ่ม + น็อกเอาต์' };
+const FORMAT = FORMAT_NAMES;
 function render() {
   const T = S.T; if (!T?.meta) return;
   const m = T.meta;
@@ -173,7 +173,7 @@ function renderRun(T) {
   // แชมป์
   if (m.status === 'finished') {
     $('#champ').classList.remove('hidden');
-    setHTML($('#champ'), `<div style="font-size:3rem">🏆</div><div class="title" style="font-size:2.4rem">แชมป์: ${teamLabel(T, m.champion)}</div>${m.runnerUp ? `<div style="font-size:1.2rem;margin-top:4px">🥈 รองแชมป์: ${teamLabel(T, m.runnerUp)}</div>` : ''}`);
+    setHTML($('#champ'), `<div style="font-size:3rem">🏆</div><div class="title" style="font-size:2.4rem">แชมป์: ${teamLabel(T, m.champion)}</div>${m.third ? `<div style="font-size:1.2rem;margin-top:4px">🥈 รองชนะเลิศอันดับ 1: ${teamLabel(T, m.runnerUp)}</div><div style="font-size:1.2rem;margin-top:2px">🥉 รองชนะเลิศอันดับ 2: ${teamLabel(T, m.third)}</div>` : m.runnerUp ? `<div style="font-size:1.2rem;margin-top:4px">🥈 รองแชมป์: ${teamLabel(T, m.runnerUp)}</div>` : ''}`);
   } else $('#champ').classList.add('hidden');
   // นัดปัจจุบัน
   $('#curName').textContent = m.status === 'finished' ? 'นัดสุดท้าย: ' + (round?.name || '') : `นัดปัจจุบัน: ${round?.name || ''}`;
@@ -187,14 +187,15 @@ function renderRun(T) {
     setHTML($('#tables'), tableHtml(T, standings(T, Object.keys(T.teams || {}))));
   } else {
     const ko = sch.rounds.filter((r) => r.stage === 'ko');
-    $('#tableTitle').textContent = ko.length ? 'สายน็อกเอาต์ และตารางกลุ่ม' : 'ตารางคะแนนรอบแบ่งกลุ่ม (2 อันดับแรกเข้ารอบ)';
+    $('#tableTitle').textContent = m.format === 'knockout' ? 'สายการแข่งขันแพ้คัดออก' : ko.length ? 'สายน็อกเอาต์ และตารางกลุ่ม' : 'ตารางคะแนนรอบแบ่งกลุ่ม (2 อันดับแรกเข้ารอบ)';
     const bracket = ko.length ? `<div class="bracket">${ko.map((r) => `<div class="bcol"><div class="bname">${esc(r.name)}</div>${r.matches.map((mt) => matchHtml(T, mt, r === round ? liveOf(mt) : null)).join('')}</div>`).join('')}</div>` : '';
     const groups = Object.entries(sch.groups || {}).sort().map(([g, ids]) => `<h3 style="margin:12px 0 4px">กลุ่ม ${g}</h3>${tableHtml(T, standings(T, ids), { qualify: 2 })}`).join('');
     setHTML($('#tables'), bracket + groups);
   }
   // ตารางทั้งหมด
   setHTML($('#allRounds'), sch.rounds.map((r, i) => `<details data-r="${i}" ${(S.open[i] ?? i === ri) ? 'open' : ''}><summary class="mitr">${esc(r.name)} · ${{ waiting: 'รอแข่ง', countdown: 'กำลังจะเริ่ม', playing: 'กำลังแข่ง', done: 'จบแล้ว' }[r.status]}</summary><div class="mgrid">${(r.matches || []).map((mt) => matchHtml(T, mt, i === ri ? liveOf(mt) : null)).join('')}</div>${r.byes ? `<div class="muted">พัก: ${r.byes.map((id) => teamLabel(T, id)).join(', ')}</div>` : ''}</details>`).join('')
-    + (m.format === 'cup' && !sch.rounds.some((r) => r.stage === 'ko') ? '<p class="muted">รอบน็อกเอาต์จะจัดให้อัตโนมัติเมื่อจบรอบแบ่งกลุ่ม</p>' : ''));
+    + (m.format === 'cup' && !sch.rounds.some((r) => r.stage === 'ko') ? '<p class="muted">รอบน็อกเอาต์จะจัดให้อัตโนมัติเมื่อจบรอบแบ่งกลุ่ม</p>' : '')
+    + (m.format === 'knockout' && m.status !== 'finished' && !round?.final ? '<p class="muted">รอบถัดไปจะจับคู่ผู้ชนะให้อัตโนมัติเมื่อจบรอบนี้ (ถ้าเหลือคนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน)</p>' : ''));
   // ปุ่มควบคุม
   const cd = round?.status === 'countdown' && m.status === 'running';
   $('#btnPause').classList.toggle('hidden', !cd);

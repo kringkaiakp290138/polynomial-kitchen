@@ -1,5 +1,5 @@
 // tourney.js — ทัวร์นาเมนต์ครัวพหุนาม
-// 1) จัดตาราง: ลีกพบกันหมด (แบบลาลีกา นัดเดียว ไม่มีเหย้าเยือน) / แบ่งกลุ่ม + น็อกเอาต์
+// 1) จัดตาราง: ลีกฤดูกาล (พบกันหมด นัดเดียว ไม่มีเหย้าเยือน) / แบ่งกลุ่ม + น็อกเอาต์ / แพ้คัดออก
 // 2) ตารางคะแนน และสายการแข่งขัน
 // 3) ตัวควบคุมทัวร์นาเมนต์ (ทำงานบนเครื่องผู้จัด): นับถอยหลัง สร้างห้องทุกคู่ในนัดเดียวกันและเริ่มพร้อมกัน เก็บผล
 import { fb } from './fb.js';
@@ -31,10 +31,26 @@ function toRound(pairs, extra) {
   });
   return { ...extra, status: 'waiting', matches, ...(byes.length ? { byes } : {}) };
 }
+// ชื่อรูปแบบการแข่งขัน
+export const FORMAT_NAMES = { league: 'ลีกฤดูกาล (พบกันหมด)', cup: 'แบ่งกลุ่ม + น็อกเอาต์', knockout: 'แพ้คัดออก' };
+// เพิ่มเชฟบอท 1 คนลงในรายชื่อ (ใช้ตอนเติมให้ครบ และตอนจำนวนคนในรอบแพ้คัดออกเป็นเลขคี่)
+export function newBot(teams) {
+  let k = 1; while (teams['bot' + k]) k++;
+  const used = new Set(Object.values(teams).map((t) => t.theme));
+  let th = 0; while (used.has(th)) th++;
+  return ['bot' + k, { name: `เชฟบอท ${k}`, theme: th, emoji: TEAM_THEMES[th % TEAM_THEMES.length].emoji, bot: true, createdAt: fb.now() }];
+}
+// จับคู่ตามลำดับ (คนที่ 1 พบคนที่ 2, 3 พบ 4, ...)
+const inPairs = (ids) => { const out = []; for (let i = 0; i < ids.length; i += 2) out.push([ids[i], ids[i + 1]]); return out; };
 export function koName(n) { return n === 1 ? 'รอบชิงชนะเลิศ' : n === 2 ? 'รอบรองชนะเลิศ' : n === 4 ? 'รอบก่อนรองชนะเลิศ' : `รอบ ${n * 2} คน`; }
 
 export function buildSchedule(meta, teamIds) {
   const ids = shuffle(teamIds.slice());
+  // แพ้คัดออก: สุ่มจับคู่รอบแรก (จำนวนคนต้องเป็นเลขคู่ ระบบเติมบอทให้ก่อนแล้ว)
+  if (meta.format === 'knockout') {
+    const pairs = inPairs(ids);
+    return { rounds: [toRound(pairs, { name: koName(pairs.length), stage: 'ko' })], current: 0 };
+  }
   if (meta.format === 'league') {
     return { rounds: roundRobin(ids).map((pairs, i) => toRound(pairs, { name: `นัดที่ ${i + 1}`, stage: 'league' })), current: 0 };
   }
@@ -90,7 +106,7 @@ export function matchHtml(T, m, live, { highlight = null, watch = false, idx = 0
   const win = m.status === 'done' ? m.winner : null;
   const mine = highlight && (m.a === highlight || m.b === highlight);
   return `<div class="mc ${mine ? 'me' : ''} ${m.status}">
-    ${m.group ? `<span class="grp">กลุ่ม ${m.group}</span>` : ''}
+    ${m.group ? `<span class="grp">กลุ่ม ${m.group}</span>` : m.label ? `<span class="grp">${esc(m.label)}</span>` : ''}
     <div class="mt ${win === m.a ? 'w' : ''}"><span>${teamLabel(T, m.a)}</span><b>${m.status === 'waiting' ? '-' : sa}</b></div>
     <div class="mt ${win === m.b ? 'w' : ''}"><span>${teamLabel(T, m.b)}</span><b>${m.status === 'waiting' ? '-' : sb}</b></div>
     <div class="ms">${st}${m.tb ? ` · ${esc(m.tb)}` : ''}${watch && m.room && m.status !== 'waiting' ? ` · <button class="btn small blue" data-watch="${idx}">👀 ชม</button>` : ''}</div>
@@ -125,17 +141,12 @@ export function createTourHost({ code, getT, uid, saveResults = false }) {
   async function schedule({ fillBots = false } = {}) {
     const T = getT(), m = T.meta;
     const teams = { ...(T.teams || {}) };
-    if (fillBots) {
-      let k = 1;
-      while (Object.keys(teams).length < m.numTeams) {
-        const used = new Set(Object.values(teams).map((t) => t.theme));
-        let th = 0; while (used.has(th)) th++;
-        teams['bot' + k] = { name: `เชฟบอท ${k}`, theme: th, emoji: TEAM_THEMES[th % TEAM_THEMES.length].emoji, bot: true, createdAt: fb.now() };
-        await fb.set(tp('teams/bot' + k), teams['bot' + k]); k++;
-      }
-    }
+    const addBot = async () => { const [id, t] = newBot(teams); teams[id] = t; await fb.set(tp('teams/' + id), t); };
+    if (fillBots) while (Object.keys(teams).length < m.numTeams) await addBot();
+    if (Object.keys(teams).length < 2) return 'ต้องมีผู้เล่นอย่างน้อย 2 คน';
+    // แพ้คัดออก: จำนวนคนเป็นเลขคี่ เติมเชฟบอท 1 คนให้จับคู่ลงตัว
+    if (m.format === 'knockout' && Object.keys(teams).length % 2) await addBot();
     const ids = Object.keys(teams);
-    if (ids.length < 2) return 'ต้องมีผู้เล่นอย่างน้อย 2 คน';
     if (m.format === 'cup' && ids.length !== m.numTeams) return `แบบแบ่งกลุ่มต้องมีผู้เล่นครบ ${m.numTeams} คน`;
     const sch = buildSchedule(m, ids);
     sch.rounds[0].status = 'countdown';
@@ -198,34 +209,51 @@ export function createTourHost({ code, getT, uid, saveResults = false }) {
       else { ups[`schedule/rounds/${idx}/status`] = 'countdown'; ups[`schedule/rounds/${idx}/startAt`] = now + wait; }
       ups['schedule/current'] = idx;
     };
+    const loser = (x) => (x.winner === x.a ? x.b : x.a);
     if (sch.rounds[ri + 1]) startNext(ri + 1);
-    else if (round.stage === 'group') {
+    else if (m.format === 'knockout' && !round.final && round.matches.length === 2) {
+      // จบรอบรองชนะเลิศ: นัดชิงชนะเลิศ + นัดชิงอันดับ 3 แข่งพร้อมกัน
+      const [s1, s2] = round.matches;
+      const r = toRound([[s1.winner, s2.winner], [loser(s1), loser(s2)]], { name: 'รอบชิงชนะเลิศ', stage: 'ko', final: true });
+      r.matches[0].label = '🏆 ชิงชนะเลิศ'; r.matches[1].label = '🥉 ชิงอันดับ 3';
+      startNext(ri + 1, r);
+    } else if (m.format === 'knockout' && !round.final && round.matches.length > 2) {
+      // ผู้ชนะมาแข่งกันต่อ ถ้าเหลือจำนวนคี่ เติมเชฟบอท 1 คน (สุ่มตำแหน่ง)
+      const w = round.matches.map((x) => x.winner);
+      if (w.length % 2) {
+        const [id, t] = newBot({ ...(T.teams || {}) });
+        ups[`teams/${id}`] = t;
+        w.splice(Math.floor(Math.random() * (w.length + 1)), 0, id);
+      }
+      const pairs = inPairs(w);
+      startNext(ri + 1, toRound(pairs, { name: koName(pairs.length), stage: 'ko' }));
+    } else if (round.stage === 'group') {
       const pairs = firstKo({ ...T, schedule: { ...sch, rounds: sch.rounds.map((r, i) => (i === ri ? { ...r, status: 'done' } : r)) } });
       startNext(ri + 1, toRound(pairs, { name: koName(pairs.length), stage: 'ko' }));
-    } else if (round.stage === 'ko' && round.matches.length > 1) {
+    } else if (round.stage === 'ko' && !round.final && round.matches.length > 1) {
       const w = round.matches.map((x) => x.winner);
       const pairs = []; for (let i = 0; i < w.length; i += 2) pairs.push([w[i], w[i + 1]]);
       startNext(ri + 1, toRound(pairs, { name: koName(pairs.length), stage: 'ko' }));
     } else {
       // จบทัวร์นาเมนต์
-      let champion, runnerUp;
-      if (round.stage === 'ko') { const f = round.matches[0]; champion = f.winner; runnerUp = f.winner === f.a ? f.b : f.a; }
+      let champion, runnerUp, third = null;
+      if (round.stage === 'ko') { const f = round.matches[0]; champion = f.winner; runnerUp = loser(f); if (round.final && round.matches[1]) third = round.matches[1].winner; }
       else { const st = standings({ ...T, schedule: { ...sch, rounds: sch.rounds.map((r, i) => (i === ri ? { ...r, status: 'done' } : r)) } }, Object.keys(T.teams)); champion = st[0].id; runnerUp = st[1]?.id; }
-      ups['meta/status'] = 'finished'; ups['meta/champion'] = champion; ups['meta/runnerUp'] = runnerUp || null; ups['meta/finishedAt'] = now;
+      ups['meta/status'] = 'finished'; ups['meta/champion'] = champion; ups['meta/runnerUp'] = runnerUp || null; ups['meta/third'] = third; ups['meta/finishedAt'] = now;
     }
     await fb.update(tp(), ups);
     const T2 = getT();
-    if (ups['meta/status'] === 'finished' && saveResults && uid) await saveSummary(T2, ups['meta/champion'], ups['meta/runnerUp']);
+    if (ups['meta/status'] === 'finished' && saveResults && uid) await saveSummary(T2, ups['meta/champion'], ups['meta/runnerUp'], ups['meta/third']);
   }
-  async function saveSummary(T, champion, runnerUp) {
+  async function saveSummary(T, champion, runnerUp, third) {
     const m = T.meta;
     const name = (id) => T.teams?.[id]?.name || '';
     const ids = Object.keys(T.teams || {});
-    const rounds = (T.schedule.rounds || []).map((r) => ({ name: r.name, matches: (r.matches || []).map((x) => ({ a: name(x.a), b: name(x.b), sa: x.sa, sb: x.sb, winner: name(x.winner), tb: x.tb || '' })) }));
+    const rounds = (T.schedule.rounds || []).map((r) => ({ name: r.name, matches: (r.matches || []).map((x) => ({ label: x.label || '', a: name(x.a), b: name(x.b), sa: x.sa, sb: x.sb, winner: name(x.winner), tb: x.tb || '' })) }));
     const table = m.format === 'league' ? standings(T, ids).map((r) => ({ team: name(r.id), ...r })) : [];
     await fb.set(`results/${uid}/T_${code}`, {
       type: 'tournament', at: m.createdAt, name: m.name, format: m.format, className: m.className || '', level: m.level,
-      champion: name(champion), runnerUp: name(runnerUp), teams: Object.fromEntries(ids.map((id) => [id, { name: name(id), members: Object.values(T.teams[id].members || {}).map((p) => p.name) }])),
+      champion: name(champion), runnerUp: name(runnerUp), third: name(third), teams: Object.fromEntries(ids.map((id) => [id, { name: name(id), members: Object.values(T.teams[id].members || {}).map((p) => p.name) }])),
       rounds, table,
     });
   }
@@ -255,7 +283,7 @@ export function createTourHost({ code, getT, uid, saveResults = false }) {
             if (R?.meta?.status === 'ended') {
               const res = decide(mt, R, round.stage === 'ko');
               Object.assign(ups, { [`schedule/rounds/${ri}/matches/${mi}/status`]: 'done', [`schedule/rounds/${ri}/matches/${mi}/sa`]: res.sa, [`schedule/rounds/${ri}/matches/${mi}/sb`]: res.sb, [`schedule/rounds/${ri}/matches/${mi}/winner`]: res.winner, [`schedule/rounds/${ri}/matches/${mi}/tb`]: res.tb || null });
-              mt.status = 'done'; mt.sa = res.sa; mt.sb = res.sb; mt.winner = res.winner;
+              mt.status = 'done'; mt.sa = res.sa; mt.sb = res.sb; mt.winner = res.winner; mt.tb = res.tb || null;
               setTimeout(() => dropRoom(mt.room), 3000);
             } else allDone = false;
           });

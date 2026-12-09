@@ -113,7 +113,7 @@
           <label>ชื่อรายการ</label><input id="toName" maxlength="40" placeholder="เช่น ศึกเชฟพหุนาม ม.2/1">
           <label>ห้องเรียน (รายชื่อนักเรียน)</label><select id="toClass"></select>
           <label>รูปแบบ</label>
-          <select id="toFormat"><option value="league">ลีกพบกันหมด นัดเดียว (แบบลาลีกา)</option><option value="cup">แบ่งกลุ่ม + น็อกเอาต์ จนถึงรอบชิง</option></select>
+          <select id="toFormat"><option value="league">ลีกฤดูกาล (พบกันหมด)</option><option value="cup">แบ่งกลุ่ม + น็อกเอาต์ จนถึงรอบชิง</option><option value="knockout">แพ้คัดออก (ชนะเข้ารอบต่อไป จนได้แชมป์)</option></select>
           <div id="toLeague"><label>จำนวนผู้เล่น</label><select id="toTeams"></select></div>
           <div id="toCup" class="hidden inline3" style="grid-template-columns:1fr 1fr">
             <div><label>จำนวนกลุ่ม</label><select id="toGroups"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></div>
@@ -267,10 +267,10 @@ function drawReports() {
   }).join('');
   $('#repLevels').innerHTML = lvRows ? `<table><tr><th>ด่าน</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>ถูก (%)</th><th>ผิดบ่อยที่สุด</th></tr>${lvRows}</table>` : '<p class="muted">ยังไม่มีผลการเล่น</p>';
   $('#repTours').innerHTML = tours.length ? `<h2 style="color:#ffe7a8">🏆 ทัวร์นาเมนต์</h2>` + tours.map(([, r]) => `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.name)} · ${esc(r.className)} · แชมป์ ${esc(r.champion)}</summary>
-      <div style="margin:10px 0"><span class="stat">รูปแบบ <b>${r.format === 'league' ? 'ลีก' : 'แบ่งกลุ่ม+น็อกเอาต์'}</b></span><span class="stat">🏆 แชมป์ <b>${esc(r.champion)}</b></span><span class="stat">🥈 รองแชมป์ <b>${esc(r.runnerUp || '-')}</b></span></div>
+      <div style="margin:10px 0"><span class="stat">รูปแบบ <b>${FMT_SHORT[r.format] || ''}</b></span><span class="stat">🏆 แชมป์ <b>${esc(r.champion)}</b></span>${r.third ? `<span class="stat">🥈 รองชนะเลิศอันดับ 1 <b>${esc(r.runnerUp || '-')}</b></span><span class="stat">🥉 รองชนะเลิศอันดับ 2 <b>${esc(r.third)}</b></span>` : `<span class="stat">🥈 รองแชมป์ <b>${esc(r.runnerUp || '-')}</b></span>`}</div>
       ${(r.table || []).length ? `<table><tr><th>#</th><th>ผู้เล่น</th><th>แข่ง</th><th>ชนะ</th><th>เสมอ</th><th>แพ้</th><th>ได้</th><th>เสีย</th><th>แต้ม</th></tr>${r.table.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.team)}</td><td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.F}</td><td>${x.A}</td><td><b>${x.Pts}</b></td></tr>`).join('')}</table>` : ''}
       <table style="margin-top:10px"><tr><th>ผู้เข้าแข่งขัน</th></tr>${Object.values(r.teams || {}).map((t) => `<tr><td>${esc(t.name)}${(t.members || []).length ? '' : ' 🤖'}</td></tr>`).join('')}</table>
-      ${(r.rounds || []).map((rd) => `<h3 style="margin:12px 0 4px">${esc(rd.name)}</h3><table>${(rd.matches || []).map((x) => `<tr><td>${esc(x.a)}</td><td class="mitr">${x.sa} : ${x.sb}</td><td>${esc(x.b)}</td><td>${x.winner ? '🏅 ' + esc(x.winner) : 'เสมอ'}${x.tb ? ` (${esc(x.tb)})` : ''}</td></tr>`).join('')}</table>`).join('')}
+      ${(r.rounds || []).map((rd) => `<h3 style="margin:12px 0 4px">${esc(rd.name)}</h3><table>${(rd.matches || []).map((x) => `<tr>${rd.matches.some((y) => y.label) ? `<td>${esc(x.label || '')}</td>` : ''}<td>${esc(x.a)}</td><td class="mitr">${x.sa} : ${x.sb}</td><td>${esc(x.b)}</td><td>${x.winner ? '🏅 ' + esc(x.winner) : 'เสมอ'}${x.tb ? ` (${esc(x.tb)})` : ''}</td></tr>`).join('')}</table>`).join('')}
     </details>`).join('') : '';
   $('#repList').innerHTML = list.map(([, r]) => {
     const teams = Object.values(r.teams || {}).sort((a, b) => b.score - a.score);
@@ -295,11 +295,20 @@ function drawReports() {
 }
 
 // ---------- ทัวร์นาเมนต์ ----------
+const FMT_SHORT = { league: 'ลีกฤดูกาล', cup: 'แบ่งกลุ่ม+น็อกเอาต์', knockout: 'แพ้คัดออก' };
 $('#toTeams').innerHTML = Array.from({ length: 19 }, (_, i) => `<option ${i + 2 === 6 ? 'selected' : ''}>${i + 2}</option>`).join('');
+// แพ้คัดออก: นับรอบ (รอบไหนเหลือคนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน) จนถึงรอบชิง
+function koRounds(n) { let m = n, r = 0, bots = 0; for (;;) { if (m % 2) { m++; bots++; } if (m === 4) return { r: r + 2, bots }; if (m === 2) return { r: r + 1, bots }; m /= 2; r++; } }
+// จำนวนผู้เล่น: ลีก 2–20 คน · แพ้คัดออก 4–20 คน
+function teamOptions(sel, fmt) { const min = fmt === 'knockout' ? 4 : 2, cur = Math.max(min, +sel.value || 6); sel.innerHTML = Array.from({ length: 21 - min }, (_, i) => `<option ${i + min === cur ? 'selected' : ''}>${i + min}</option>`).join(''); }
 function toSummary() {
   const fmt = $('#toFormat').value, min = +$('#toMin').value, brk = +$('#toBreak').value / 60;
-  $('#toLeague').classList.toggle('hidden', fmt !== 'league'); $('#toCup').classList.toggle('hidden', fmt !== 'cup');
-  if (fmt === 'league') {
+  $('#toLeague').classList.toggle('hidden', fmt === 'cup'); $('#toCup').classList.toggle('hidden', fmt !== 'cup');
+  if (fmt !== 'cup' && ($('#toTeams').dataset.fmt || 'league') !== fmt) { teamOptions($('#toTeams'), fmt); $('#toTeams').dataset.fmt = fmt; }
+  if (fmt === 'knockout') {
+    const n = +$('#toTeams').value, k = koRounds(n);
+    $('#toSummary').textContent = `${n} คน สุ่มจับคู่รอบแรก ผู้ชนะเข้ารอบต่อไป แข่ง ${k.r} รอบจนถึงรอบชิง (นัดชิงชนะเลิศและนัดชิงอันดับ 3 แข่งพร้อมกัน)${k.bots ? ` รอบไหนเหลือคนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน` : ''} ใช้เวลาประมาณ ${Math.round(k.r * (min + brk))} นาที`;
+  } else if (fmt === 'league') {
     const n = +$('#toTeams').value, rounds = n % 2 ? n : n - 1;
     $('#toSummary').textContent = `${n} คน แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีคนพักนัดละ 1 คน)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + brk))} นาที`;
   } else {
@@ -319,7 +328,7 @@ $('#btnTourCreate').onclick = async () => {
   if (!code) { win?.close(); return toast('สร้างรหัสไม่สำเร็จ ลองใหม่', 'bad'); }
   const fmt = $('#toFormat').value;
   const meta = { owner: T.uid, ownerKind: 'teacher', organizerName: 'ครู', name, className: cls.name, format: fmt, level: +$('#toLevel').value, minutes: +$('#toMin').value, teamSize: 1, breakSec: +$('#toBreak').value, status: 'register', paused: false, createdAt: fb.now() };
-  if (fmt === 'league') meta.numTeams = +$('#toTeams').value; else { meta.groups = +$('#toGroups').value; meta.perGroup = +$('#toPer').value; meta.numTeams = meta.groups * meta.perGroup; }
+  if (fmt !== 'cup') meta.numTeams = +$('#toTeams').value; else { meta.groups = +$('#toGroups').value; meta.perGroup = +$('#toPer').value; meta.numTeams = meta.groups * meta.perGroup; }
   await fb.set(`tournaments/${code}/meta`, meta);
   await fb.set(`tournaments/${code}/roster`, cls.students);
   await fb.set(me('tours/' + code), { createdAt: meta.createdAt, name, className: cls.name, format: fmt });
@@ -328,7 +337,7 @@ $('#btnTourCreate').onclick = async () => {
 };
 function drawTours() {
   const list = Object.entries(T.tours || {}).sort((a, b) => b[1].createdAt - a[1].createdAt).slice(0, 12);
-  $('#tourList').innerHTML = list.map(([code, r]) => `<div class="list-item"><b class="mitr">${code}</b><span class="grow">${esc(r.name)} · ${esc(r.className)}<br><span class="muted" style="font-size:.85rem">${r.format === 'league' ? 'ลีก' : 'แบ่งกลุ่ม+น็อกเอาต์'} · ${new Date(r.createdAt).toLocaleString('th-TH')}</span></span><a class="btn small blue" href="tournament.html?t=${code}" target="_blank">เปิดหน้าผู้จัด</a></div>`).join('') || '<p class="muted">ยังไม่มีทัวร์นาเมนต์</p>';
+  $('#tourList').innerHTML = list.map(([code, r]) => `<div class="list-item"><b class="mitr">${code}</b><span class="grow">${esc(r.name)} · ${esc(r.className)}<br><span class="muted" style="font-size:.85rem">${FMT_SHORT[r.format] || ''} · ${new Date(r.createdAt).toLocaleString('th-TH')}</span></span><a class="btn small blue" href="tournament.html?t=${code}" target="_blank">เปิดหน้าผู้จัด</a></div>`).join('') || '<p class="muted">ยังไม่มีทัวร์นาเมนต์</p>';
 }
 </script>
 </body>
