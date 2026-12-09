@@ -433,7 +433,8 @@ function renderStudentLobby(R) {
   // โหมดฝึกกับบอท: เริ่มทันทีเมื่อเข้าห้องเรียบร้อย
   if (mine && m.kind === 'practice' && !S.autoStarted && R.players?.[S.sid]?.online) {
     S.autoStarted = true;
-    S.host.start().then((err) => { if (err) { S.autoStarted = false; toast(err, 'bad'); } });
+    // เริ่มเกมหลังวาดหน้านี้เสร็จ (ไม่ให้การแจ้งข้อมูลเกมใหม่ซ้อนเข้ามากลางการวาดหน้า)
+    setTimeout(() => S.host.start().then((err) => { if (err) { S.autoStarted = false; toast(err, 'bad'); } }), 0);
   }
 }
 
@@ -447,10 +448,13 @@ function render() {
   if (S.quit) return;
   if (st !== 'ended' && S.sid) localStorage.setItem('kitchen-session', JSON.stringify({ code: S.code, sid: S.sid, name: S.name }));
   if (st === 'lobby' || !st) {
+    // ล้างครัวของเราก่อน (เดิมล้างตอนท้าย: Firebase จริงแจ้งข้อมูลเกมที่เพิ่งเริ่มทันทีระหว่างฟังก์ชันนี้
+    // พอกลับมาทำบรรทัดท้ายก็ล้างครัวที่เพิ่งได้ทิ้งไป ทำให้ลากชิ้นไม่ได้จนกว่าข้อมูลจะเปลี่ยนครั้งถัดไป)
+    S.tid = null;
     show('scrLobby'); $('#lobbyName').textContent = S.name;
-    renderStudentLobby(R);
     $('#lobbyList').innerHTML = Object.values(R.players || {}).filter((p) => p.online).map((p) => `<button>${esc(p.name)}</button>`).join('');
-    S.tid = null; return;
+    renderStudentLobby(R);
+    return;
   }
   if (st === 'ended') return renderEnd();
   S.tid = Object.keys(R.teams || {}).find((t) => (R.teams[t].seats || []).includes(S.sid));
