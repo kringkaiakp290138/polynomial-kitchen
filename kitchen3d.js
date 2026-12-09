@@ -629,12 +629,13 @@ export function createKitchen(container) {
   function clearRider() { drop(D.rider); drop(D.dish); D.rider = D.dish = null; D.phase = 'none'; }
   function newCustomer() {
     drop(D.cust);
+    if (!charsDone) { D.cust = null; D.cPhase = 'gone'; custWanted = true; return; }
     D.cust = makeKCustomer(); D.cust.position.copy(DOOR); scene.add(D.cust);
     D.cPhase = 'enter'; D.ct = 0; play(D.cust, 'walk');
   }
   function deliver() {
     clearRider();
-    if (!D.cust || D.cPhase === 'leave' || D.cPhase === 'gone') { newCustomer(); D.cust.position.copy(SPOT); D.cPhase = 'wait'; play(D.cust, 'idle'); }
+    if (!D.cust || D.cPhase === 'leave' || D.cPhase === 'gone') { charsDone = true; custWanted = false; newCustomer(); D.cust.position.copy(SPOT); D.cPhase = 'wait'; play(D.cust, 'idle'); }
     D.rider = makeKRider(); D.rider.position.copy(ROUTE[0]); D.rider.rotation.y = Math.PI; scene.add(D.rider);
     D.dish = makeDish(); D.dish.position.set(0, 0.5, BOARD_Z); scene.add(D.dish);
     D.phase = 'load'; D.t = 0; D.ok = null;
@@ -681,7 +682,7 @@ export function createKitchen(container) {
       const k = Math.min(1, D.t / 1.6);
       r.position.copy(lerpV(ROUTE[0], ROUTE[1], ease(k))); r.rotation.y = Math.PI; r.position.y = Y + Math.abs(Math.sin(D.t * 20)) * 0.03;
       D.dish.position.copy(onBox());
-      if (k >= 1) { D.phase = 'wait'; D.t = 0; }
+      if (k >= 1) { D.phase = 'wait'; D.t = 0; emit('arrived'); }
     } else if (D.phase === 'wait') {
       D.dish.position.copy(onBox());
       if (D.ok !== null && D.cust) { D.phase = 'react'; D.t = 0; D.ct = 0; react(D.ok); }
@@ -754,12 +755,9 @@ export function createKitchen(container) {
   loop();
   // โหลดอาหารและตัวละคร Kenney เสร็จเมื่อไร ก็เปลี่ยนชิ้นที่วาดเองเป็นโมเดลจริง
   A.preloadFood().then(() => { if (state.order) { orderId = null; api.setState(state); } addDecor(); });
-  A.preloadChars().then(() => { // ตัวละครโหลดเสร็จ: เปลี่ยนลูกค้าที่วาดเองเป็นตัวละคร Kenney
-    if (D.cust && !D.cust.userData.kenney && (D.cPhase === 'wait' || D.cPhase === 'enter')) {
-      const pos = D.cust.position.clone(); drop(D.cust);
-      D.cust = makeKCustomer(); D.cust.position.copy(pos); scene.add(D.cust); play(D.cust, D.cPhase === 'enter' ? 'walk' : 'idle');
-    }
-  });
+  // ลูกค้ารอให้ตัวละครโหลดเสร็จก่อนค่อยเดินเข้ามา (ไม่สลับตัวกลางทาง) · ถ้าโหลดไม่ได้จริง ๆ ใช้ตัวที่วาดเองแทน
+  let charsDone = false, custWanted = false;
+  A.preloadChars().then(() => { charsDone = true; if (custWanted) { custWanted = false; newCustomer(); } });
 
   const api = {
     // ตำแหน่งบนจอของชิ้น/โซน (ใช้ตรวจสอบ): ชิ้นบนรางดูจากกล้องราง ชิ้นในวงเล็บดูจากกล้องคำตอบ
@@ -789,7 +787,7 @@ export function createKitchen(container) {
     celebrate() { confetti.burst(new THREE.Vector3(0, 1, BOARD_Z + 0.5), 90); cheerT = 2.5; },
     // ลูกค้าและการส่งอาหาร
     newCustomer() { clearRider(); newCustomer(); },
-    hasCustomer() { return !!D.cust && D.cPhase !== 'leave' && D.cPhase !== 'gone'; },
+    hasCustomer() { return custWanted || (!!D.cust && D.cPhase !== 'leave' && D.cPhase !== 'gone'); },
     deliver() { deliver(); },
     setResult(ok) { D.ok = !!ok; },
     shake() { shakeT = 0.4; },
