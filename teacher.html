@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ครัวพหุนาม — หลังบ้านครู</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,7 +24,7 @@
 </section>
 
 <div id="app" class="hidden">
-  <div class="tbar"><b class="mitr grow" style="color:#ffd43b">🏟️ สนามประลองครัวพหุนาม · หลังบ้านครู</b><span id="who" class="muted"></span><button id="btnOut" class="btn small ghost">ออกจากระบบ</button></div>
+  <div class="tbar"><b class="mitr grow" style="color:#ffe7a8">🏟️ สนามประลองครัวพหุนาม · หลังบ้านครู</b><span id="who" class="muted"></span><button id="btnOut" class="btn small ghost">ออกจากระบบ</button></div>
   <div class="wrap">
     <div class="tabs">
       <button data-tab="rooms" class="on">🎮 สร้างห้องเกม</button>
@@ -266,7 +266,7 @@ function drawReports() {
     return `<tr><td>${esc(E.LEVELS[lv]?.name || lv)}</td><td>${a.ok}</td><td>${a.wrong}</td><td>${n ? Math.round((a.ok / n) * 100) : 0}%</td><td>${top ? esc(ERR[top[0]] || top[0]) + ` (${top[1]} ครั้ง)` : '-'}</td></tr>`;
   }).join('');
   $('#repLevels').innerHTML = lvRows ? `<table><tr><th>ด่าน</th><th>เสิร์ฟถูก</th><th>เสิร์ฟผิด</th><th>ถูก (%)</th><th>ผิดบ่อยที่สุด</th></tr>${lvRows}</table>` : '<p class="muted">ยังไม่มีผลการเล่น</p>';
-  $('#repTours').innerHTML = tours.length ? `<h2 style="color:#ffd43b">🏆 ทัวร์นาเมนต์</h2>` + tours.map(([, r]) => `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.name)} · ${esc(r.className)} · แชมป์ ${esc(r.champion)}</summary>
+  $('#repTours').innerHTML = tours.length ? `<h2 style="color:#ffe7a8">🏆 ทัวร์นาเมนต์</h2>` + tours.map(([, r]) => `<details class="rep"><summary>${new Date(r.at).toLocaleString('th-TH')} · ${esc(r.name)} · ${esc(r.className)} · แชมป์ ${esc(r.champion)}</summary>
       <div style="margin:10px 0"><span class="stat">รูปแบบ <b>${r.format === 'league' ? 'ลีก' : 'แบ่งกลุ่ม+น็อกเอาต์'}</b></span><span class="stat">🏆 แชมป์ <b>${esc(r.champion)}</b></span><span class="stat">🥈 รองแชมป์ <b>${esc(r.runnerUp || '-')}</b></span></div>
       ${(r.table || []).length ? `<table><tr><th>#</th><th>ผู้เล่น</th><th>แข่ง</th><th>ชนะ</th><th>เสมอ</th><th>แพ้</th><th>ได้</th><th>เสีย</th><th>แต้ม</th></tr>${r.table.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.team)}</td><td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.F}</td><td>${x.A}</td><td><b>${x.Pts}</b></td></tr>`).join('')}</table>` : ''}
       <table style="margin-top:10px"><tr><th>ผู้เข้าแข่งขัน</th></tr>${Object.values(r.teams || {}).map((t) => `<tr><td>${esc(t.name)}${(t.members || []).length ? '' : ' 🤖'}</td></tr>`).join('')}</table>

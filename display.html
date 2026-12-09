@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ครัวพหุนาม — จอหน้าห้อง</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
   .join-row { display: flex; align-items: center; justify-content: center; gap: 48px; flex-wrap: wrap; }
   .qrbox { background: #fff; padding: 14px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.35); line-height: 0; }
   .qrbox svg { width: min(30vh, 300px); height: min(30vh, 300px); display: block; }
-  .qr-cap { font-size: 1.05rem; color: #d0bfff; margin-top: 8px; }
+  .qr-cap { font-size: 1.05rem; color: #85694d; margin-top: 8px; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -36,8 +36,8 @@
 <div id="disp" class="disp hidden">
   <div class="disp-head">
     <span class="title">🏟️ สนามประลองครัวพหุนาม</span>
-    <span class="pill" style="background:#ffd43b;color:#5c3c00">ห้อง <b id="hCode" style="margin-left:4px"></b></span>
-    <span id="hLevel" class="muted" style="color:#d0bfff"></span>
+    <span class="pill" style="background:#f2c46d;color:#4a2c0a">ห้อง <b id="hCode" style="margin-left:4px"></b></span>
+    <span id="hLevel" class="muted"></span>
     <span id="hTimer" class="disp-timer">0:00</span>
     <div class="disp-ctrl">
       <button id="btnStart" class="btn ok">▶ เริ่มเกม</button>
@@ -54,7 +54,7 @@
         <div><div class="qr-cap" style="margin:0 0 6px">รหัสห้อง</div><div id="bigCode" class="bigcode"></div></div>
       </div>
       <div id="joinUrl" class="pill" style="font-size:1.1rem;color:var(--ink)"></div>
-      <div id="lobbyInfo" class="muted" style="color:#d0bfff"></div>
+      <div id="lobbyInfo" class="muted"></div>
       <div id="joined" class="joined"></div>
     </div>
     <div id="ended" class="ended hidden"></div>
@@ -133,7 +133,7 @@ function render() {
   // อันดับ
   const rk = teams.slice().sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
   $('#lb').innerHTML = rk.map(([, t], i) =>
-    `<div class="t" style="border-left:6px solid ${t.color}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div><div class="mitr">${t.emoji} ${esc(t.name)}${(t.seats || []).every(isBot) ? ' 🤖' : ''}</div><div style="font-size:.82rem;color:#c5bdd9">🍽️ ${t.served || 0} จาน</div></div><span class="sc">${t.score || 0}</span></div>`).join('')
+    `<div class="t" style="border-left:6px solid ${t.color}"><span class="rk">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div><div class="mitr">${t.emoji} ${esc(t.name)}${(t.seats || []).every(isBot) ? ' 🤖' : ''}</div><div style="font-size:.82rem;color:#85694d">🍽️ ${t.served || 0} จาน</div></div><span class="sc">${t.score || 0}</span></div>`).join('')
     || '<div class="muted">รายชื่อจะขึ้นเมื่อเริ่มเกม</div>';
   // ข่าว
   const evs = Object.values(R.events || {}).sort((a, b) => b.at - a.at).slice(0, 8);

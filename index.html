@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ครัวพหุนาม — นักเรียน</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
   .or { display: flex; align-items: center; gap: 10px; color: var(--muted); margin: 14px 0 10px; font-size: .9rem; }
-  .or::before, .or::after { content: ''; flex: 1; height: 1px; background: #e9ecef; }
-  .roomcode { font-family: 'Mitr'; font-size: 2.8rem; letter-spacing: .15em; color: #e8590c; line-height: 1.1; }
-  .sqr { background: #fff; padding: 8px; border-radius: 14px; border: 2px solid #ffe8cc; line-height: 0; display: inline-block; }
+  .or::before, .or::after { content: ''; flex: 1; height: 2px; background: #e9ecef; }
+  .roomcode { font-family: 'Mitr'; font-size: 2.8rem; letter-spacing: .15em; color: #c8553d; line-height: 1.1; }
+  .sqr { background: #fff; padding: 8px; border-radius: 8px; border: 2px solid #e2cfa9; line-height: 0; display: inline-block; }
   .sqr svg { width: 150px; height: 150px; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#140f22">
+<meta name="theme-color" content="#6b4325">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ครัวพหุนาม">
@@ -401,7 +401,7 @@ function renderStudentLobby(R) {
   if (m.kind === 'match') {
     $('#lobbyMsg').innerHTML = '🏆 เตรียมพร้อม! นัดของคุณกำลังจะเริ่ม<br><span id="matchCount" class="bigcount"></span>';
     const TT = S.tourT, r = TT?.schedule?.rounds?.[m.round], mt = r?.matches?.[m.match];
-    if (mt) $('#lobbyList').innerHTML = `<div class="mitr" style="font-size:1.1rem">${esc(r.name)}<br>${teamLabel(TT, mt.a)} <span style="color:#e8590c">VS</span> ${teamLabel(TT, mt.b)}</div>`;
+    if (mt) $('#lobbyList').innerHTML = `<div class="mitr" style="font-size:1.1rem">${esc(r.name)}<br>${teamLabel(TT, mt.a)} <span style="color:#c8553d">VS</span> ${teamLabel(TT, mt.b)}</div>`;
     return;
   }
   if (!isStudentRoom(m)) { $('#lobbyMsg').textContent = 'รอครูเริ่มเกมสักครู่นะ ทุกคนเล่นเดี่ยวแข่งกัน'; return; }
@@ -824,7 +824,7 @@ function renderTour() {
   let head = '';
   if (m.status === 'finished') head = `<div class="center"><div style="font-size:2.6rem">🏆</div><h2>แชมป์: ${teamLabel(T, m.champion)}</h2>${m.runnerUp ? `<p>🥈 รองแชมป์: ${teamLabel(T, m.runnerUp)}</p>` : ''}${m.champion === mine ? '<h3>🎊 ยินดีด้วย คุณเป็นแชมป์!</h3>' : ''}</div>`;
   else if (!mine) head = '<p class="center">คุณไม่ได้อยู่ในรายชื่อผู้แข่งขัน ชมตารางการแข่งขันได้</p>';
-  else if (myMatch) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h2 style="margin:4px 0">${teamLabel(T, myMatch.a)} <span style="color:#e8590c">VS</span> ${teamLabel(T, myMatch.b)}</h2><div id="tourCount" class="bigcount"></div></div>`;
+  else if (myMatch) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h2 style="margin:4px 0">${teamLabel(T, myMatch.a)} <span style="color:#c8553d">VS</span> ${teamLabel(T, myMatch.b)}</h2><div id="tourCount" class="bigcount"></div></div>`;
   else if ((round?.byes || []).includes(mine)) head = `<div class="center"><div class="muted">${esc(round.name)}</div><h3>😌 คุณได้พักนัดนี้</h3><div id="tourCount" class="bigcount"></div></div>`;
   else head = `<div class="center"><div class="muted">${esc(round?.name || '')}</div><h3>คุณตกรอบแล้ว ขอบคุณที่ร่วมแข่งขัน 👏</h3><p class="muted">ชมผลการแข่งขันต่อได้</p></div>`;
   let tables = '';

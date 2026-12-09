@@ -109,13 +109,13 @@ function makePiece(item, savory) {
   const tw = sign ? 0.72 : item.p === 0 ? 0.8 : 0.95, td = sign ? 0.72 : 0.5;
   const opt = sign
     ? { bg: item.v === '-' ? '#e03131' : '#1c7ed6', fg: '#ffffff', font: 230, border: '#ffffff', radius: 60 }
-    : { bg: '#ffffff', fg: '#212529', font: 205, border: '#fab005', radius: 44 };
+    : { bg: '#fffaf0', fg: '#3b2a1a', font: 205, border: '#c49a6c', radius: 44 };
   const tag = labelPlane(fmtPiece(item), tw, td, opt);
   tag.position.set(0, sign ? top + 0.03 : 0.12 + top * 0.35, sign ? 0 : d / 2 + td * 0.25); g.add(tag);
   g.userData.tag = tag;
   // ป้ายตัวใหญ่ ใช้ตอนวางในวงเล็บ ให้อ่านง่ายบนจอเล็ก
   if (!sign) {
-    const big = labelPlane(fmtPiece(item), 1.45, 0.78, { bg: '#ffffff', fg: '#212529', font: 230, border: '#fab005', radius: 50 });
+    const big = labelPlane(fmtPiece(item), 1.45, 0.78, { bg: '#fffaf0', fg: '#3b2a1a', font: 230, border: '#c49a6c', radius: 50 });
     big.position.set(0, top + 0.06, 0.1); big.visible = false; g.add(big); g.userData.bigTag = big;
   }
   // พื้นที่แตะ (มองไม่เห็น) และวงแสงตอนถูกเลือก
@@ -147,16 +147,19 @@ function bannerTex(line1, line2, sub) {
   if (texCache.has(key)) return texCache.get(key);
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2b1d45'); gr.addColorStop(1, '#120c1f');
-  g.fillStyle = gr; rr(g, 0, 0, 1024, 256, 36); g.fill();
-  g.lineWidth = 10; g.strokeStyle = '#fab005'; rr(g, 6, 6, 1012, 244, 30); g.stroke();
-  for (let i = 0; i < 26; i++) { g.fillStyle = i % 2 ? '#ffd43b' : '#ff922b'; g.beginPath(); g.arc(30 + i * 37.4, 22, 5, 0, 7); g.fill(); g.beginPath(); g.arc(30 + i * 37.4, 234, 5, 0, 7); g.fill(); }
+  // ป้ายไม้: แผ่นไม้ไล่สี ลายเสี้ยนไม้ ขอบเข้ม และหัวตะปูที่มุม
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#a47148'); gr.addColorStop(1, '#7f5539');
+  g.fillStyle = gr; rr(g, 0, 0, 1024, 256, 26); g.fill();
+  g.strokeStyle = 'rgba(60, 30, 10, .18)'; g.lineWidth = 3;
+  for (let y = 28; y < 250; y += 22) { g.beginPath(); g.moveTo(16, y); for (let x = 16; x <= 1008; x += 48) g.lineTo(x, y + Math.sin(x * 0.013 + y) * 4); g.stroke(); }
+  g.lineWidth = 10; g.strokeStyle = '#5e3a1f'; rr(g, 6, 6, 1012, 244, 22); g.stroke();
+  [[30, 30], [994, 30], [30, 226], [994, 226]].forEach(([x, y]) => { g.fillStyle = '#3f2714'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.fillStyle = '#c9a27a'; g.beginPath(); g.arc(x - 2, y - 2, 3, 0, 7); g.fill(); });
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffd43b'; g.font = `600 52px ${FONT}`; g.fillText(line1, 512, 78);
-  g.fillStyle = '#ffffff'; let fs = 84; g.font = `600 ${fs}px ${FONT}`;
+  g.fillStyle = '#ffe7a8'; g.font = `600 52px ${FONT}`; g.fillText(line1, 512, 78);
+  g.fillStyle = '#fff6e3'; let fs = 84; g.font = `600 ${fs}px ${FONT}`;
   while (g.measureText(line2).width > 940 && fs > 30) { fs -= 4; g.font = `600 ${fs}px ${FONT}`; }
   g.fillText(line2, 512, 158);
-  if (sub) { g.fillStyle = '#d0bfff'; g.font = `400 34px ${FONT}`; g.fillText(sub, 512, 210); }
+  if (sub) { g.fillStyle = '#f3dcb8'; g.font = `400 34px ${FONT}`; g.fillText(sub, 512, 210); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   texCache.set(key, t); return t;
 }
@@ -165,9 +168,9 @@ function makeStands(radius, rows, arc, center = Math.PI / 2, perRow = 30) {
   const grp = new THREE.Group();
   for (let r = 0; r < rows; r++) {
     const rad = radius + r * 1.3;
-    const top = new THREE.Mesh(new THREE.RingGeometry(rad, rad + 1.3, 48, 1, center - arc / 2, arc), new THREE.MeshStandardMaterial({ color: r % 2 ? '#3a2d58' : '#4b3b70', side: THREE.DoubleSide }));
+    const top = new THREE.Mesh(new THREE.RingGeometry(rad, rad + 1.3, 48, 1, center - arc / 2, arc), new THREE.MeshStandardMaterial({ color: r % 2 ? '#a47148' : '#b98457', side: THREE.DoubleSide }));
     top.rotation.x = -Math.PI / 2; top.position.y = r * 0.9 + 0.3; grp.add(top);
-    const riser = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.9, 48, 1, true, Math.PI / 2 - (center + arc / 2), arc), new THREE.MeshStandardMaterial({ color: '#241b38', side: THREE.DoubleSide }));
+    const riser = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.9, 48, 1, true, Math.PI / 2 - (center + arc / 2), arc), new THREE.MeshStandardMaterial({ color: '#7f5539', side: THREE.DoubleSide }));
     riser.position.y = r * 0.9 - 0.15; grp.add(riser);
   }
   const count = rows * perRow;
@@ -196,14 +199,53 @@ function makeBeam(color = '#fff3bf', h = 16, r = 3) {
   m.geometry.translate(0, -h / 2, 0);
   return m;
 }
+// พื้นสนามหญ้า มีทางเดินดินเป็นวง
 function arenaFloor(scene, radius) {
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(radius, 64), new THREE.MeshStandardMaterial({ color: '#1c1530', roughness: 0.8 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(radius * 2.2, 64), new THREE.MeshStandardMaterial({ color: '#97bb6a', roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.6; floor.receiveShadow = true; scene.add(floor);
-  [0.55, 0.75].forEach((k, i) => {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(radius * k, radius * k + 0.18, 96), new THREE.MeshBasicMaterial({ color: i ? '#ff922b' : '#fab005' }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = -0.58; scene.add(ring);
+  [0.55, 0.75].forEach((k) => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(radius * k, radius * k + 0.5, 96), new THREE.MeshStandardMaterial({ color: '#d9bd8c', roughness: 1 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -0.58; ring.receiveShadow = true; scene.add(ring);
   });
   return floor;
+}
+// ท้องฟ้าโทนอบอุ่น (ฟ้าอ่อนไล่ลงเป็นสีครีม)
+let skyCache = null;
+function skyTex() {
+  if (skyCache) return skyCache;
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#bcdbe0'); gr.addColorStop(0.55, '#e9e4cc'); gr.addColorStop(1, '#f6e4c0');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  skyCache = new THREE.CanvasTexture(c); skyCache.colorSpace = THREE.SRGBColorSpace; skyCache.userData.keep = true;
+  return skyCache;
+}
+const SKY_FOG = '#efe2c4', WOOD_GAP = '#6b4325';
+// ต้นไม้และพุ่มไม้แบบโลว์โพลี (ดูเหมือนกระดาษพับ) วางเป็นวงรอบสนาม
+function natureRing(scene, rIn, rOut, n, cz = 0) {
+  const grp = new THREE.Group();
+  const mats = new Map();
+  const flat = (c) => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.9 })); return mats.get(c); };
+  const LEAF = ['#6a994e', '#7fb069', '#5c8d4a', '#8fbf6a', '#4f7f3f'];
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * Math.PI * 2, r = rIn + rnd() * (rOut - rIn), kind = rnd(), s = 0.9 + rnd() * 0.9;
+    const t = new THREE.Group();
+    if (kind < 0.45) { // ต้นสน: กรวยซ้อน 3 ชั้น
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.9, 6), flat('#7f5539')); tr.position.y = 0.45; t.add(tr);
+      for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.1 - k * 0.28, 1.2, 7), flat(LEAF[(i + k) % 5])); c.position.y = 1.2 + k * 0.6; t.add(c); }
+    } else if (kind < 0.8) { // ต้นไม้พุ่มกลม
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.2, 6), flat('#7f5539')); tr.position.y = 0.6; t.add(tr);
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 0), flat(LEAF[i % 5])); c.position.y = 1.85; t.add(c);
+    } else { // พุ่มไม้มีดอก
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 0), flat(LEAF[(i + 2) % 5])); c.position.y = 0.35; c.scale.y = 0.75; t.add(c);
+      ['#f4a7b9', '#ffd166', '#ffffff'].forEach((fc, k) => { const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), flat(fc)); f.position.set(Math.cos(k * 2.1) * 0.42, 0.55, Math.sin(k * 2.1) * 0.42); t.add(f); });
+    }
+    t.scale.setScalar(s); t.position.set(Math.cos(a) * r, -0.6, cz + Math.sin(a) * r); t.rotation.y = rnd() * 6;
+    t.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    grp.add(t);
+  }
+  scene.add(grp); return grp;
 }
 
 
@@ -328,9 +370,9 @@ const SHELF_Z = -6.05, BOARD_Z = -1.45, SLOT_SCALE = 0.8;
 const BELT_Z = [-7.1, -5.0], BELT_LOOP = 11, BELT_SPEED = 0.85, BELT_SHOW = 3.55;
 function stripeTex() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
-  const g = c.getContext('2d'); g.fillStyle = '#2a2730'; g.fillRect(0, 0, 128, 64);
-  g.strokeStyle = '#3d3946'; g.lineWidth = 10;
-  for (let x = -64; x < 192; x += 32) { g.beginPath(); g.moveTo(x, 64); g.lineTo(x + 32, 0); g.stroke(); }
+  const g = c.getContext('2d'); g.fillStyle = '#c99a62'; g.fillRect(0, 0, 128, 64);
+  // ไม้ระแนง: ร่องเข้มคั่นทุกแผ่น และไฮไลต์ขอบ
+  for (let x = 0; x < 128; x += 32) { g.fillStyle = '#9c6f3e'; g.fillRect(x, 0, 5, 64); g.fillStyle = 'rgba(255, 240, 210, .35)'; g.fillRect(x + 5, 0, 3, 64); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 1); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -338,42 +380,43 @@ function stripeTex() {
 export function createKitchen(container) {
   const renderer = makeRenderer(container);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#140f22');
-  scene.fog = new THREE.Fog('#140f22', 30, 62);
-  addLights(scene, 0.55);
+  scene.background = skyTex();
+  scene.fog = new THREE.Fog(SKY_FOG, 34, 70);
+  addLights(scene, 0.75);
   const confetti = makeConfetti(scene);
 
   // สนาม: พื้น วงแหวนไฟ อัฒจันทร์ สปอตไลต์
   arenaFloor(scene, 30);
   const stands = makeStands(9.6, 5, Math.PI * 0.85, Math.PI / 2, 24); stands.position.z = -2.6; scene.add(stands);
+  natureRing(scene, 17, 30, 46, -3);
   [-5, 5].forEach((x) => { const sp = new THREE.SpotLight('#fff1d6', 0.9, 0, 0.5, 0.7, 0); sp.position.set(x, 15, 3); sp.target.position.set(0, 0, -1); scene.add(sp, sp.target); });
 
   // สถานีทำอาหาร: เคาน์เตอร์สแตนเลส แท่นวัตถุดิบ
-  const counter = box(9, 0.4, 10.8, '#8a94a3', 0.15); counter.material.metalness = 0.35; counter.material.roughness = 0.35; counter.position.set(0, -0.35, -5.35); scene.add(counter);
-  const trim = box(9.3, 0.12, 11.1, '#ff922b', 0.06); trim.material.emissive = new THREE.Color('#ff922b'); trim.material.emissiveIntensity = 0.6; trim.position.set(0, -0.5, -5.35); scene.add(trim);
-  const shelf = box(8.2, 0.2, 5.4, '#4a2f22', 0.08); shelf.position.set(0, -0.12, SHELF_Z); scene.add(shelf);
-  const shelfRim = box(8.5, 0.1, 5.7, '#fab005', 0.05); shelfRim.material.emissive = new THREE.Color('#fab005'); shelfRim.material.emissiveIntensity = 0.35; shelfRim.position.set(0, -0.2, SHELF_Z); scene.add(shelfRim);
+  const counter = box(9, 0.4, 10.8, '#d8b07a', 0.15); counter.material.roughness = 0.75; counter.position.set(0, -0.35, -5.35); scene.add(counter);
+  const trim = box(9.3, 0.12, 11.1, '#8a5a33', 0.06); trim.position.set(0, -0.5, -5.35); scene.add(trim);
+  const shelf = box(8.2, 0.2, 5.4, '#a47148', 0.08); shelf.position.set(0, -0.12, SHELF_Z); scene.add(shelf);
+  const shelfRim = box(8.5, 0.1, 5.7, '#6b4325', 0.05); shelfRim.position.set(0, -0.2, SHELF_Z); scene.add(shelfRim);
   // รางสไลด์ + อุโมงค์ทางเข้า (ขวา) และทางออก (ซ้าย)
   const beltTex = stripeTex();
   BELT_Z.forEach((z) => {
-    const belt = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.12, 1.75), [fmat('#1f1d24'), fmat('#1f1d24'), new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.8 }), fmat('#1f1d24'), fmat('#1f1d24'), fmat('#1f1d24')]);
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.12, 1.75), [fmat('#7f5539'), fmat('#7f5539'), new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.8 }), fmat('#7f5539'), fmat('#7f5539'), fmat('#7f5539')]);
     belt.position.set(0, 0.0, z); belt.receiveShadow = true; scene.add(belt);
-    [-1, 1].forEach((sd) => { const rail = box(8.2, 0.16, 0.08, '#c0c7d1', 0.03); rail.position.set(0, 0.1, z + sd * 0.9); scene.add(rail); });
+    [-1, 1].forEach((sd) => { const rail = box(8.2, 0.16, 0.08, '#6b4325', 0.03); rail.position.set(0, 0.1, z + sd * 0.9); scene.add(rail); });
   });
   [-1, 1].forEach((sd) => {
-    const tunnel = box(1.3, 1.25, 4.6, '#3b2d58', 0.18); tunnel.position.set(sd * 4.05, 0.55, SHELF_Z); scene.add(tunnel);
-    const lip = box(0.14, 1.3, 4.7, '#fab005', 0.05); lip.material.emissive = new THREE.Color('#fab005'); lip.material.emissiveIntensity = 0.5; lip.position.set(sd * 3.38, 0.56, SHELF_Z); scene.add(lip);
+    const tunnel = box(1.3, 1.25, 4.6, '#7a9e5a', 0.18); tunnel.position.set(sd * 4.05, 0.55, SHELF_Z); scene.add(tunnel);
+    const lip = box(0.14, 1.3, 4.7, '#4f7f3f', 0.05); lip.position.set(sd * 3.38, 0.56, SHELF_Z); scene.add(lip);
   });
   fontsReady.then(() => {
-    const arrow = labelPlane('⬅ ⬅ ⬅', 2.2, 0.5, { bg: null, fg: '#fab005', font: 130 }); arrow.position.set(0, 0.07, (BELT_Z[0] + BELT_Z[1]) / 2); scene.add(arrow);
-    const hint = labelPlane('⬇ ลากมาเติมในวงเล็บ ⬇', 4.6, 0.5, { bg: 'rgba(20,15,34,0.55)', fg: '#ffe066', font: 120, radius: 60 }); hint.position.set(0, -0.12, -3.0); scene.add(hint);
+    const arrow = labelPlane('⬅ ⬅ ⬅', 2.2, 0.5, { bg: null, fg: '#6b4325', font: 130 }); arrow.position.set(0, 0.07, (BELT_Z[0] + BELT_Z[1]) / 2); scene.add(arrow);
+    const hint = labelPlane('⬇ ลากมาเติมในวงเล็บ ⬇', 4.6, 0.5, { bg: 'rgba(251,243,226,0.92)', fg: '#5b3a1e', font: 120, radius: 60 }); hint.position.set(0, -0.12, -3.0); scene.add(hint);
   });
   let beltPos = 0, beltSpeed = BELT_SPEED, beltMult = 1;
   // ทางวิ่งของไรเดอร์ (ด้านขวา) และลานรับอาหารของลูกค้า (ด้านหลัง)
-  const road = box(1.3, 0.4, 12.6, '#495057', 0.1); road.position.set(5.25, -0.35, -5.8); scene.add(road);
-  const deck = box(12.2, 0.4, 2.2, '#5c4033', 0.1); deck.position.set(0.3, -0.35, -11.75); scene.add(deck);
-  const deckRim = box(12.4, 0.1, 2.4, '#fab005', 0.05); deckRim.material.emissive = new THREE.Color('#fab005'); deckRim.material.emissiveIntensity = 0.35; deckRim.position.set(0.3, -0.5, -11.75); scene.add(deckRim);
-  fontsReady.then(() => { const pk = labelPlane('🛎️ จุดรับอาหาร', 2.6, 0.5, { bg: 'rgba(20,15,34,0.6)', fg: '#ffe066', font: 120, radius: 60 }); pk.position.set(-3.2, -0.13, -11.1); scene.add(pk); });
+  const road = box(1.3, 0.4, 12.6, '#c9a66b', 0.1); road.position.set(5.25, -0.35, -5.8); scene.add(road);
+  const deck = box(12.2, 0.4, 2.2, '#a47148', 0.1); deck.position.set(0.3, -0.35, -11.75); scene.add(deck);
+  const deckRim = box(12.4, 0.1, 2.4, '#6b4325', 0.05); deckRim.position.set(0.3, -0.5, -11.75); scene.add(deckRim);
+  fontsReady.then(() => { const pk = labelPlane('🛎️ จุดรับอาหาร', 2.6, 0.5, { bg: 'rgba(251,243,226,0.92)', fg: '#5b3a1e', font: 120, radius: 60 }); pk.position.set(-3.2, -0.13, -11.1); scene.add(pk); });
   // ป้ายไฟ LED แสดงชื่อเมนู
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.1), new THREE.MeshBasicMaterial({ transparent: true }));
   banner.position.set(0, 6.5, -14.5); banner.rotation.x = -0.15; scene.add(banner); // อยู่เหนือช่องลูกค้า (ชื่อเมนูแสดงที่แถบโจทย์แล้ว)
@@ -400,18 +443,18 @@ export function createKitchen(container) {
     slotZones = []; slotCenters = {}; slotMeshes = {};
     const L = boardLayout(order.form || [], 8.2);
     slotScale = SLOT_SCALE * L.k;
-    const base = box(8.8, 0.3, 2.1, '#3b2a20', 0.15); base.position.set(0, -0.05, BOARD_Z); boardGroup.add(base);
-    const rim = box(9.0, 0.1, 2.3, '#fab005', 0.05); rim.material.emissive = new THREE.Color('#fab005'); rim.material.emissiveIntensity = 0.35; rim.position.set(0, -0.15, BOARD_Z); boardGroup.add(rim);
+    const base = box(8.8, 0.3, 2.1, '#c08a58', 0.15); base.position.set(0, -0.05, BOARD_Z); boardGroup.add(base);
+    const rim = box(9.0, 0.1, 2.3, '#7f5539', 0.05); rim.position.set(0, -0.15, BOARD_Z); boardGroup.add(rim);
     L.cells.forEach((c) => {
       if (c.o) {
-        const br = labelPlane(c.o, c.w * 1.5, 1.7, { bg: null, fg: '#ffd43b', font: 520 }); br.position.set(c.x, 0.13, BOARD_Z); boardGroup.add(br);
+        const br = labelPlane(c.o, c.w * 1.5, 1.7, { bg: null, fg: '#4a2c16', font: 520 }); br.position.set(c.x, 0.13, BOARD_Z); boardGroup.add(br);
         return;
       }
       let plate;
       if (c.k === 's') { // ช่องเครื่องหมาย: จานรองกลม
         plate = new THREE.Mesh(new THREE.CylinderGeometry(c.w / 2, c.w / 2 - 0.04, 0.08, 28), new THREE.MeshStandardMaterial({ color: SLOT_COLOR.s, roughness: 0.5 }));
         plate.position.set(c.x, 0.14, BOARD_Z);
-        const hint = labelPlane('+ −', c.w * 0.9, 0.42, { bg: null, fg: '#74c0fc', font: 150 }); hint.position.set(c.x, 0.19, BOARD_Z + 0.42); boardGroup.add(hint);
+        const hint = labelPlane('+ −', c.w * 0.9, 0.42, { bg: null, fg: '#2f6690', font: 150 }); hint.position.set(c.x, 0.19, BOARD_Z + 0.42); boardGroup.add(hint);
       } else { // ช่องเอกนาม: จานสี่เหลี่ยม
         plate = box(c.w - 0.06, 0.08, 1.6, SLOT_COLOR.m, 0.08); plate.position.set(c.x, 0.14, BOARD_Z);
       }
@@ -734,7 +777,7 @@ export function createKitchen(container) {
     confetti.update(dt);
     stands.userData.update(clock.elapsedTime, cheerT > 0); if (cheerT > 0) cheerT -= dt;
     const H = container.clientHeight;
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, container.clientWidth, H); renderer.setClearColor('#140f22', 1); renderer.clear();
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, container.clientWidth, H); renderer.setClearColor(WOOD_GAP, 1); renderer.clear();
     renderer.setScissorTest(true);
     Object.keys(VPS).forEach((k) => {
       const r = rects[k]; if (!r) return;
@@ -812,14 +855,15 @@ export function createKitchen(container) {
 export function createOverview(container) {
   const renderer = makeRenderer(container);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#140f22');
-  scene.fog = new THREE.Fog('#140f22', 60, 140);
+  scene.background = skyTex();
+  scene.fog = new THREE.Fog(SKY_FOG, 70, 160);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
   addLights(scene, 0.8);
   const confetti = makeConfetti(scene);
   arenaFloor(scene, 40);
   // ลำแสงสปอตไลต์กวาดไปมา และอัฒจันทร์ (สร้างใหม่เมื่อจำนวนครัวเปลี่ยน)
-  const beams = ['#fff3bf', '#ffd8a8', '#d0bfff'].map((c, i) => { const b = makeBeam(c, 22, 3); b.material.opacity = 0.075; b.position.set((i - 1) * 9, 21, -6); scene.add(b); return b; });
+  const beams = []; // ธีมกลางแจ้ง: ไม่ใช้ลำแสงสปอตไลต์
+  let trees = null;
   let stands = null, standsKey = '';
   let cheerT = 0;
 
@@ -833,7 +877,7 @@ export function createOverview(container) {
     const g = new THREE.Group();
     // สถานีทำอาหาร: ฐานสีประจำผู้เล่น ท็อปสแตนเลส ขอบไฟ
     const base = box(8, 0.5, 7.6, t.color, 0.3); base.position.y = -0.3; g.add(base);
-    const top = box(7.6, 0.1, 7.2, '#aeb6c2', 0.2); top.material.metalness = 0.35; top.material.roughness = 0.35; top.position.y = 0.0; g.add(top);
+    const top = box(7.6, 0.1, 7.2, '#d8b07a', 0.2); top.material.roughness = 0.75; top.position.y = 0.0; g.add(top);
     const glowRim = box(8.3, 0.08, 7.9, t.color, 0.04); glowRim.material.emissive = new THREE.Color(t.color); glowRim.material.emissiveIntensity = 0.7; glowRim.position.y = -0.52; g.add(glowRim);
     const sign = standSign(`${t.emoji} ${t.name}`, 6, 1.1, { bg: t.color, fg: '#fff', font: 120 }); sign.position.set(0, 2.9, -3.9); g.add(sign);
     const info = { g, orderId: null, boardG: null, slots: {}, plates: [], served: 0, chefs: null, membersKey: '' };
@@ -846,9 +890,9 @@ export function createOverview(container) {
     const bg = new THREE.Group(); info.boardG = bg; info.g.add(bg);
     info.slots = {};
     const L = boardLayout(order.form || [], 7.0);
-    const base = box(7.4, 0.22, 1.7, '#3b2a20', 0.1); base.position.set(0, 0.12, OB_Z); bg.add(base);
+    const base = box(7.4, 0.22, 1.7, '#c08a58', 0.1); base.position.set(0, 0.12, OB_Z); bg.add(base);
     L.cells.forEach((c) => {
-      if (c.o) { const br = labelPlane(c.o, c.w * 1.6, 1.4, { bg: null, fg: '#ffd43b', font: 230 }); br.position.set(c.x, 0.25, OB_Z); bg.add(br); return; }
+      if (c.o) { const br = labelPlane(c.o, c.w * 1.6, 1.4, { bg: null, fg: '#4a2c16', font: 230 }); br.position.set(c.x, 0.25, OB_Z); bg.add(br); return; }
       const w = c.k === 's' ? c.w : c.w - 0.06, d = c.k === 's' ? 0.8 : 1.2;
       const lab = labelPlane('', w, d, { bg: '#efe6d2', fg: '#343a40' }); lab.position.set(c.x, 0.25, OB_Z); bg.add(lab);
       info.slots[c.s] = { lab, w, d };
@@ -865,7 +909,7 @@ export function createOverview(container) {
       const k = !m.bot && A.character(A.CHEF, 1.9);
       if (k) {
         k.userData.play('idle'); chefAnims.add(k);
-        const nm = standSign(m.name, 1.75, 0.42, { bg: 'rgba(0,0,0,0.6)', fg: '#fff', font: 120, radius: 40 }); nm.position.y = 2.3; k.add(nm);
+        const nm = standSign(m.name, 1.75, 0.42, { bg: 'rgba(251,243,226,0.95)', fg: '#3b2a1a', font: 120, radius: 40, border: '#c49a6c' }); nm.position.y = 2.3; k.add(nm);
         k.position.set((i - (members.length - 1) / 2) * 1.85, 0, -2.7); k.userData.phase = 0; k.userData.kenney = true;
         cg.add(k); return;
       }
@@ -876,7 +920,7 @@ export function createOverview(container) {
       head.position.y = 1.15; c.add(head);
       const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.32, 14), new THREE.MeshStandardMaterial({ color: '#ffffff' }));
       hat.position.y = 1.5; c.add(hat);
-      const nm = standSign(m.name, 1.75, 0.42, { bg: 'rgba(0,0,0,0.6)', fg: '#fff', font: 120, radius: 40 }); nm.position.y = 2.0; c.add(nm);
+      const nm = standSign(m.name, 1.75, 0.42, { bg: 'rgba(251,243,226,0.95)', fg: '#3b2a1a', font: 120, radius: 40, border: '#c49a6c' }); nm.position.y = 2.0; c.add(nm);
       c.position.set((i - (members.length - 1) / 2) * 1.85, 0, -2.7);
       c.userData.phase = Math.random() * 6;
       cg.add(c);
@@ -954,6 +998,8 @@ export function createOverview(container) {
         standsKey = key; if (stands) scene.remove(stands);
         const rad = Math.max(cols, rows) * SP / 2 + 4.5;
         stands = makeStands(rad, 5, Math.PI * 1.1, Math.PI / 2, 40); scene.add(stands);
+        if (trees) { scene.remove(trees); disposeTree(trees); }
+        trees = natureRing(scene, rad + 8, rad + 22, 60);
       }
       const ids = new Set(list.map((t) => t.id));
       groups.forEach((info, id) => { if (!ids.has(id)) { scene.remove(info.g); groups.delete(id); } });
