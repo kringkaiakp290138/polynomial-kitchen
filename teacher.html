@@ -124,6 +124,7 @@
             <div><label>เวลาต่อนัด</label><select id="toMin"><option value="2">2 นาที</option><option value="3" selected>3 นาที</option><option value="5">5 นาที</option><option value="7">7 นาที</option></select></div>
             <div><label>พักระหว่างนัด</label><select id="toBreak"><option value="20">20 วินาที</option><option value="30" selected>30 วินาที</option><option value="60">1 นาที</option></select></div>
           </div>
+          <label>ระดับเชฟบอท</label><select id="toBot"><option value="easy">ง่าย · ช้า และเสิร์ฟผิดบ้าง</option><option value="normal" selected>ปานกลาง</option><option value="hard">เก่ง · เร็ว และไม่พลาด</option></select>
           <p id="toSummary" class="muted"></p>
           <button id="btnTourCreate" class="btn primary big" style="width:100%">สร้างทัวร์นาเมนต์และเปิดหน้าผู้จัด</button>
           <p class="muted" style="font-size:.9rem">หน้าผู้จัดเป็นตัวควบคุมการแข่งขัน ต้องเปิดค้างไว้จนจบทัวร์นาเมนต์</p>
@@ -310,10 +311,10 @@ function toSummary() {
     $('#toSummary').textContent = `${n} คน สุ่มจับคู่รอบแรก ผู้ชนะเข้ารอบต่อไป แข่ง ${k.r} รอบจนถึงรอบชิง (นัดชิงชนะเลิศและนัดชิงอันดับ 3 แข่งพร้อมกัน)${k.bots ? ` รอบไหนเหลือคนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน` : ''} ใช้เวลาประมาณ ${Math.round(k.r * (min + brk))} นาที`;
   } else if (fmt === 'league') {
     const n = +$('#toTeams').value, rounds = n % 2 ? n : n - 1;
-    $('#toSummary').textContent = `${n} คน แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีคนพักนัดละ 1 คน)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + brk))} นาที`;
+    $('#toSummary').textContent = `${n} คน แข่ง ${rounds} นัด นัดละ ${Math.ceil(n / 2)} คู่พร้อมกัน${n % 2 ? ' (คนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน ไม่มีใครต้องพัก)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + brk))} นาที`;
   } else {
     const g = +$('#toGroups').value, per = +$('#toPer').value, ko = Math.log2(g * 2);
-    $('#toSummary').textContent = `${g * per} คน: รอบแบ่งกลุ่ม 3 นัด (นัดละ ${g * Math.floor(per / 2)} คู่พร้อมกัน) แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง ใช้เวลาประมาณ ${Math.round((3 + ko) * (min + brk))} นาที`;
+    $('#toSummary').textContent = `${g * per} คน: รอบแบ่งกลุ่ม 3 นัด (นัดละ ${g * 2} คู่พร้อมกัน${per % 2 ? ' กลุ่มละ 3 คน ระบบเติมเชฟบอทกลุ่มละ 1 คน ไม่มีใครต้องพัก' : ''}) แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง ใช้เวลาประมาณ ${Math.round((3 + ko) * (min + brk))} นาที`;
   }
 }
 ['#toFormat', '#toTeams', '#toGroups', '#toPer', '#toMin', '#toBreak'].forEach((x) => $(x).addEventListener('change', toSummary));
@@ -327,7 +328,7 @@ $('#btnTourCreate').onclick = async () => {
   for (let i = 0; i < 30 && !code; i++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!(await fb.get(`rooms/${c}/meta`)) && !(await fb.get(`tournaments/${c}/meta`))) code = c; }
   if (!code) { win?.close(); return toast('สร้างรหัสไม่สำเร็จ ลองใหม่', 'bad'); }
   const fmt = $('#toFormat').value;
-  const meta = { owner: T.uid, ownerKind: 'teacher', organizerName: 'ครู', name, className: cls.name, format: fmt, level: +$('#toLevel').value, minutes: +$('#toMin').value, teamSize: 1, breakSec: +$('#toBreak').value, status: 'register', paused: false, createdAt: fb.now() };
+  const meta = { owner: T.uid, ownerKind: 'teacher', organizerName: 'ครู', name, className: cls.name, format: fmt, level: +$('#toLevel').value, minutes: +$('#toMin').value, botLevel: $('#toBot').value, teamSize: 1, breakSec: +$('#toBreak').value, status: 'register', paused: false, createdAt: fb.now() };
   if (fmt !== 'cup') meta.numTeams = +$('#toTeams').value; else { meta.groups = +$('#toGroups').value; meta.perGroup = +$('#toPer').value; meta.numTeams = meta.groups * meta.perGroup; }
   await fb.set(`tournaments/${code}/meta`, meta);
   await fb.set(`tournaments/${code}/roster`, cls.students);

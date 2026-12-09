@@ -90,6 +90,7 @@
       </div>
       <label for="tLevel">ด่าน</label><select id="tLevel"><option value="1">ด่าน 1 ดึงตัวร่วม</option><option value="2" selected>ด่าน 2 x² + bx + c</option><option value="3">ด่าน 3 ax² + bx + c</option><option value="4">ด่าน 4 กำลังสองสมบูรณ์ / ผลต่างกำลังสอง</option><option value="5">ด่าน 5 ผสมทุกแบบ</option></select>
       <label for="tMin">เวลาต่อนัด</label><select id="tMin"><option value="2">2 นาที</option><option value="3" selected>3 นาที</option><option value="5">5 นาที</option><option value="7">7 นาที</option></select>
+      <label for="tBot">ระดับเชฟบอท</label><select id="tBot"><option value="easy">ง่าย · ช้า และเสิร์ฟผิดบ้าง</option><option value="normal" selected>ปานกลาง</option><option value="hard">เก่ง · เร็ว และไม่พลาด</option></select>
       <p id="tSummary" class="muted" style="font-size:.86rem;margin:10px 0 0"></p>
       <button id="btnTourCreate" class="btn ok big" style="width:100%;margin-top:10px">สร้างทัวร์นาเมนต์</button>
     </div>
@@ -724,11 +725,11 @@ function tourSummary() {
     $('#tSummary').textContent = `${n} คน สุ่มจับคู่รอบแรก ผู้ชนะเข้ารอบต่อไป แข่ง ${k.r} รอบจนถึงรอบชิง (นัดชิงชนะเลิศและนัดชิงอันดับ 3 แข่งพร้อมกัน)${k.bots ? ` รอบไหนเหลือคนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน` : ''} ใช้เวลาประมาณ ${Math.round(k.r * (min + 0.75))} นาที`;
   } else if (fmt === 'league') {
     const n = +$('#tTeams').value, rounds = n % 2 ? n : n - 1;
-    $('#tSummary').textContent = `${n} คน แข่ง ${rounds} นัด นัดละ ${Math.floor(n / 2)} คู่พร้อมกัน${n % 2 ? ' (มีคนพักนัดละ 1 คน)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
+    $('#tSummary').textContent = `${n} คน แข่ง ${rounds} นัด นัดละ ${Math.ceil(n / 2)} คู่พร้อมกัน${n % 2 ? ' (คนเป็นเลขคี่ ระบบเติมเชฟบอท 1 คน ไม่มีใครต้องพัก)' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
   } else {
     const g = +$('#tGroups').value, per = +$('#tPer').value, n = g * per;
     const ko = Math.log2(g * 2), rounds = 3 + ko;
-    $('#tSummary').textContent = `${n} คน: รอบแบ่งกลุ่ม 3 นัด แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง (2 อันดับแรกของกลุ่มเข้ารอบ) ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
+    $('#tSummary').textContent = `${n} คน: รอบแบ่งกลุ่ม 3 นัด แล้วน็อกเอาต์ ${ko} รอบจนถึงรอบชิง (2 อันดับแรกของกลุ่มเข้ารอบ)${per % 2 ? ' กลุ่มละ 3 คน ระบบเติมเชฟบอทกลุ่มละ 1 คน ไม่มีใครต้องพัก' : ''} ใช้เวลาประมาณ ${Math.round(rounds * (min + 0.75))} นาที`;
   }
 }
 ['#tFormat', '#tTeams', '#tGroups', '#tPer', '#tMin'].forEach((x) => $(x).addEventListener('change', tourSummary));
@@ -746,7 +747,7 @@ $('#btnTourCreate').onclick = async () => {
     localStorage.setItem('kitchen-name', org);
     const code = await newTourCode();
     const fmt = $('#tFormat').value;
-    const meta = { owner: S.uid, ownerKind: 'student', organizerName: org, name, format: fmt, level: +$('#tLevel').value, minutes: +$('#tMin').value, teamSize: 1, breakSec: 30, status: 'register', paused: false, createdAt: fb.now() };
+    const meta = { owner: S.uid, ownerKind: 'student', organizerName: org, name, format: fmt, level: +$('#tLevel').value, minutes: +$('#tMin').value, botLevel: $('#tBot').value, teamSize: 1, breakSec: 30, status: 'register', paused: false, createdAt: fb.now() };
     if (fmt !== 'cup') meta.numTeams = +$('#tTeams').value;
     else { meta.groups = +$('#tGroups').value; meta.perGroup = +$('#tPer').value; meta.numTeams = meta.groups * meta.perGroup; }
     await fb.set(`tournaments/${code}/meta`, meta);

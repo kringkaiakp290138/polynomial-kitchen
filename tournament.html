@@ -87,6 +87,7 @@ import { fb, configured } from './fb.js';
 import * as E from './engine.js';
 import { $, $$, esc, toast, fmtClock, beep, isBot, ask } from './common.js';
 import { createTourHost, standings, tableHtml, matchHtml, teamLabel, GROUP_NAMES, FORMAT_NAMES } from './tourney.js';
+import { BOT_LEVELS } from './host.js';
 import { createOverview } from './kitchen3d.js';
 
 const code = new URLSearchParams(location.search).get('t');
@@ -149,7 +150,7 @@ function renderReg(T) {
   const url = new URL('index.html', location.href); url.search = '?room=' + code;
   $('#joinUrl').textContent = url.href; $('#bigCode').textContent = code;
   if ($('#qr').dataset.url !== url.href && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(url.href); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); $('#qr').dataset.url = url.href; }
-  setHTML($('#regInfo'), `${FORMAT[m.format]}${m.format === 'cup' ? ` · ${m.groups} กลุ่ม กลุ่มละ ${m.perGroup} คน` : ''}<br>${E.LEVELS[m.level]?.name || ''} · นัดละ ${m.minutes} นาที · เล่นเดี่ยว`);
+  setHTML($('#regInfo'), `${FORMAT[m.format]}${m.format === 'cup' ? ` · ${m.groups} กลุ่ม กลุ่มละ ${m.perGroup} คน` : ''}<br>${E.LEVELS[m.level]?.name || ''} · นัดละ ${m.minutes} นาที · เล่นเดี่ยว · เชฟบอทระดับ${(BOT_LEVELS[m.botLevel] || BOT_LEVELS.normal).name}`);
   const teams = Object.entries(T.teams || {}).sort((a, b) => a[1].createdAt - b[1].createdAt);
   $('#regCount').textContent = `(${teams.length}/${m.numTeams})`;
   setHTML($('#regTeams'), teams.map(([, t]) => `<div class="tcard"><b>${t.emoji || ''} ${esc(t.name)}</b>${t.bot ? ' 🤖' : ''}</div>`).join('') || '<p class="muted">ยังไม่มีผู้สมัคร</p>');

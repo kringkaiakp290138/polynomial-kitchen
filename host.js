@@ -6,12 +6,18 @@ import * as E from './engine.js';
 import { TEAM_THEMES, BOT_NAMES, isBot } from './common.js';
 
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// ความเร็วบอท: วางได้ประมาณ 1 ชิ้นทุก 4 วินาที และคิดก่อนเริ่มจานใหม่ประมาณ 6 วินาที
-const BOT_SKIP = 0.65, BOT_THINK = 6000;
+// ระดับเชฟบอท (ผู้จัดทัวร์นาเมนต์เลือกได้ · ห้องทั่วไปใช้ระดับปานกลาง)
+// skip = โอกาสที่รอบนั้นยังไม่วางชิ้น (มาก = ช้า) · think = เวลาคิดก่อนเริ่มจานใหม่ · wrong = โอกาสเสิร์ฟผิดต่อจาน
+export const BOT_LEVELS = {
+  easy: { name: 'ง่าย', skip: 0.78, think: 9000, wrong: 0.25 },   // ช้า และเสิร์ฟผิดบ้าง (ประมาณ 1 ใน 4 จาน)
+  normal: { name: 'ปานกลาง', skip: 0.65, think: 6000, wrong: 0 }, // แบบเดิม: วางได้ประมาณ 1 ชิ้นทุก 4 วินาที คิดก่อนเริ่มจานใหม่ประมาณ 6 วินาที
+  hard: { name: 'เก่ง', skip: 0.35, think: 3500, wrong: 0 },      // เร็ว และไม่พลาด
+};
+const botCfg = (R) => BOT_LEVELS[R?.meta?.botLevel] || BOT_LEVELS.normal;
 
 // getRoom: ฟังก์ชันที่คืนข้อมูลห้องล่าสุด · bank: คลังออเดอร์ของครู · saveResults: บันทึกผลเข้ารายงานครูหรือไม่
 export function createHost({ code, getRoom, bank = [], uid = null, saveResults = false }) {
-  const S = { handled: { serve: {} }, lastBot: 0, lastLate: 0, ending: false };
+  const S = { handled: { serve: {} }, lastBot: 0, lastLate: 0, ending: false, botPlan: {} };
   const roomPath = (p = '') => `rooms/${code}${p ? '/' + p : ''}`;
 
   function makeOrder(level, T) {
@@ -105,12 +111,25 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
   }
 
   // บอทคู่แข่ง: หยิบชิ้นที่ถูกไปเติมในช่องทีละชิ้น เติมครบแล้วกดเสิร์ฟ
+  // ระดับง่าย: บางจานตั้งใจเสิร์ฟผิด โดยเอาตัวหลอกใส่แทนชิ้นที่ถูก 1 ช่องก่อนเสิร์ฟ
   function botTick(tid, T, now) {
     const sid = (T.seats || [])[0];
     if (!isBot(sid) || !T.order || T.serveReq) return;
-    if (now - (T.orderAt || 0) < BOT_THINK || Math.random() < BOT_SKIP) return;
+    const cfg = botCfg(getRoom());
+    if (now - (T.orderAt || 0) < cfg.think || Math.random() < cfg.skip) return;
     const o = T.order, P = o.pantry, base = `teams/${tid}/`;
-    if (E.allFilled(o)) { fb.update(roomPath(), { [base + 'serveReq']: { by: sid, at: now } }); return; }
+    const okey = (T.orderAt || 0) + ':' + E.fmtPoly(o.target);
+    let plan = S.botPlan[tid];
+    if (!plan || plan.key !== okey) plan = S.botPlan[tid] = { key: okey, wrong: Math.random() < cfg.wrong, done: false };
+    if (E.allFilled(o)) {
+      if (plan.wrong && !plan.done) {
+        plan.done = true;
+        const ups = botMistake(o, base);
+        if (ups) { fb.update(roomPath(), ups); return; }
+      }
+      fb.update(roomPath(), { [base + 'serveReq']: { by: sid, at: now } }); return;
+    }
+    if (plan.done) return; // วางตัวหลอกไปแล้ว รอให้ครบแล้วเสิร์ฟ
     const todo = Object.keys(P).filter((k) => P[k].slot && P[k].loc !== 'slot:' + P[k].slot);
     if (!todo.length) return;
     const id = todo[Math.floor(Math.random() * todo.length)];
@@ -119,6 +138,22 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
     const occ = Object.keys(P).find((k) => k !== id && P[k].loc === target);
     if (occ) ups[base + `order/pantry/${occ}/loc`] = 'pantry';
     fb.update(roomPath(), ups);
+  }
+
+  // หาตัวหลอกที่ใส่แทนแล้วคำตอบผิดจริง (ไม่มีก็เสิร์ฟถูกตามปกติ)
+  function botMistake(o, base) {
+    const P = o.pantry;
+    const decoys = shuffle(Object.keys(P).filter((k) => !P[k].slot && P[k].loc === 'pantry'));
+    for (const d of decoys) {
+      const kind = P[d].t;
+      const slots = shuffle(Object.keys(P).filter((k) => P[k].slot && P[k].t === kind && P[k].loc === 'slot:' + P[k].slot));
+      for (const k of slots) {
+        const target = P[k].loc;
+        const test = { ...o, pantry: { ...P, [d]: { ...P[d], loc: target }, [k]: { ...P[k], loc: 'pantry' } } };
+        if (E.allFilled(test) && !E.validate(test).ok) return { [base + `order/pantry/${d}/loc`]: target, [base + `order/pantry/${k}/loc`]: 'pantry' };
+      }
+    }
+    return null;
   }
 
   // คนที่เข้าห้องหลังเริ่มเกม ได้ครัวของตัวเองทันที

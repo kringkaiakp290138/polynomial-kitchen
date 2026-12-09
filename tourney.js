@@ -44,7 +44,8 @@ export function newBot(teams) {
 const inPairs = (ids) => { const out = []; for (let i = 0; i < ids.length; i += 2) out.push([ids[i], ids[i + 1]]); return out; };
 export function koName(n) { return n === 1 ? 'รอบชิงชนะเลิศ' : n === 2 ? 'รอบรองชนะเลิศ' : n === 4 ? 'รอบก่อนรองชนะเลิศ' : `รอบ ${n * 2} คน`; }
 
-export function buildSchedule(meta, teamIds) {
+// groupBots: เชฟบอทที่เติมกลุ่มละ 1 ตัว (แบบแบ่งกลุ่ม กลุ่มละ 3 คน) ให้ไม่มีใครต้องพัก
+export function buildSchedule(meta, teamIds, groupBots = []) {
   const ids = shuffle(teamIds.slice());
   // แพ้คัดออก: สุ่มจับคู่รอบแรก (จำนวนคนต้องเป็นเลขคู่ ระบบเติมบอทให้ก่อนแล้ว)
   if (meta.format === 'knockout') {
@@ -56,7 +57,7 @@ export function buildSchedule(meta, teamIds) {
   }
   const G = Number(meta.groups), per = Number(meta.perGroup);
   const groups = {};
-  for (let g = 0; g < G; g++) groups[GROUP_NAMES[g]] = ids.slice(g * per, g * per + per);
+  for (let g = 0; g < G; g++) groups[GROUP_NAMES[g]] = [...ids.slice(g * per, g * per + per), ...(groupBots[g] ? [groupBots[g]] : [])];
   const perGroupRounds = Object.entries(groups).map(([g, list]) => roundRobin(list).map((pairs) => pairs.map(([a, b]) => [a, b, g])));
   const n = perGroupRounds[0].length;
   const rounds = [];
@@ -141,14 +142,18 @@ export function createTourHost({ code, getT, uid, saveResults = false }) {
   async function schedule({ fillBots = false } = {}) {
     const T = getT(), m = T.meta;
     const teams = { ...(T.teams || {}) };
-    const addBot = async () => { const [id, t] = newBot(teams); teams[id] = t; await fb.set(tp('teams/' + id), t); };
+    const addBot = async () => { const [id, t] = newBot(teams); teams[id] = t; await fb.set(tp('teams/' + id), t); return id; };
     if (fillBots) while (Object.keys(teams).length < m.numTeams) await addBot();
     if (Object.keys(teams).length < 2) return 'ต้องมีผู้เล่นอย่างน้อย 2 คน';
-    // แพ้คัดออก: จำนวนคนเป็นเลขคี่ เติมเชฟบอท 1 คนให้จับคู่ลงตัว
-    if (m.format === 'knockout' && Object.keys(teams).length % 2) await addBot();
+    if (m.format === 'cup' && Object.keys(teams).length !== m.numTeams) return `แบบแบ่งกลุ่มต้องมีผู้เล่นครบ ${m.numTeams} คน`;
     const ids = Object.keys(teams);
-    if (m.format === 'cup' && ids.length !== m.numTeams) return `แบบแบ่งกลุ่มต้องมีผู้เล่นครบ ${m.numTeams} คน`;
-    const sch = buildSchedule(m, ids);
+    // จำนวนคนเป็นเลขคี่: เติมเชฟบอท 1 คนให้จับคู่ลงตัว ไม่มีใครต้องพัก
+    // (ลีกฤดูกาลและแพ้คัดออก: เติม 1 ตัว · แบ่งกลุ่ม กลุ่มละ 3 คน: เติมกลุ่มละ 1 ตัว)
+    const groupBots = [];
+    if (m.format === 'cup') {
+      if (Number(m.perGroup) % 2) for (let g = 0; g < Number(m.groups); g++) groupBots.push(await addBot());
+    } else if (ids.length % 2) ids.push(await addBot());
+    const sch = buildSchedule(m, ids, groupBots);
     sch.rounds[0].status = 'countdown';
     sch.rounds[0].startAt = fb.now() + (m.breakSec || 30) * 1000;
     await fb.update(tp(), { schedule: sch, 'meta/status': 'running', 'meta/paused': false });
@@ -163,7 +168,7 @@ export function createTourHost({ code, getT, uid, saveResults = false }) {
       if (mt.room) { watchRoom(mt.room); continue; }
       const rc = await newCode();
       await fb.set(`rooms/${rc}/meta`, {
-        owner: uid, kind: 'match', tour: code, round: ri, match: mi, createdAt: fb.now(), level: m.level, minutes: m.minutes, teamSize: 1, bots: 0,
+        owner: uid, kind: 'match', tour: code, round: ri, match: mi, createdAt: fb.now(), level: m.level, minutes: m.minutes, teamSize: 1, bots: 0, botLevel: m.botLevel || 'normal',
         bankMode: 'off', className: `🏆 ${m.name} · ${round.name}`, creatorName: m.organizerName || '', status: 'lobby',
       });
       ups[`schedule/rounds/${ri}/matches/${mi}/room`] = rc;
