@@ -2,7 +2,7 @@
 // ไฟล์เกม (html/js/css): ใช้ของใหม่จากเว็บก่อนเสมอ ถ้าเน็ตหลุดค่อยใช้ของที่เก็บไว้
 // โมเดล 3 มิติ ไอคอน และไลบรารีจาก CDN: ใช้ของที่เก็บไว้ (ไฟล์ไม่เปลี่ยน)
 // ข้อมูลเกมจาก Firebase ไม่ผ่านไฟล์นี้
-const CACHE = 'kitchen-v1';
+const CACHE = 'kitchen-v2'; // เปลี่ยนเลขเมื่อไอคอนหรือไฟล์ใน assets เปลี่ยน เพื่อให้เครื่องที่ติดตั้งแล้วโหลดของใหม่
 const CORE = ['./', './index.html', './style.css', './common.js', './engine.js', './kitchen3d.js', './assets.js', './host.js', './tourney.js', './fb.js', './firebase-config.js', './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
