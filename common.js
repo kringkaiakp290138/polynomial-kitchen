@@ -50,3 +50,21 @@ export function beep(kind = 'ok') {
     });
   } catch (e) { /* เงียบไว้ถ้าเบราว์เซอร์ไม่รองรับ */ }
 }
+
+// กล่องถาม-ยืนยันแบบการ์ดกระดาษ (ใช้แทน confirm() ของเบราว์เซอร์) คืนค่า true เมื่อกดตกลง
+export function ask(msg, { ok = 'ตกลง', cancel = 'ยกเลิก', icon = '❓', tone = 'primary' } = {}) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'dlg-wrap';
+    wrap.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><div class="dlg-ic">${icon}</div><div class="dlg-msg">${msg}</div>`
+      + `<div class="dlg-btns"><button class="btn dlg-no">${cancel}</button><button class="btn ${tone} dlg-ok">${ok}</button></div></div>`;
+    const done = (v) => { document.removeEventListener('keydown', onKey); wrap.classList.add('out'); setTimeout(() => wrap.remove(), 160); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter') done(true); };
+    wrap.querySelector('.dlg-ok').onclick = () => done(true);
+    wrap.querySelector('.dlg-no').onclick = () => done(false);
+    wrap.onclick = (e) => { if (e.target === wrap) done(false); };
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(wrap);
+    wrap.querySelector('.dlg-ok').focus();
+  });
+}

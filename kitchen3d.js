@@ -3,6 +3,7 @@
 // createOverview : ครัวทุกคนบนจอหน้าห้อง
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fmtPiece, placed } from './engine.js';
 import * as A from './assets.js';
 
@@ -40,8 +41,9 @@ function labelPlane(text, w, d, opt) {
 }
 function setPlaneText(mesh, text, w, d, opt) {
   const ratio = w / d;
-  mesh.material.map = labelTex(text, { w: Math.round(256 * Math.max(1, ratio)), h: Math.round(256 * Math.max(1, 1 / ratio)), ...opt });
-  mesh.material.needsUpdate = true;
+  const tex = labelTex(text, { w: Math.round(256 * Math.max(1, ratio)), h: Math.round(256 * Math.max(1, 1 / ratio)), ...opt });
+  if (mesh.material.map === tex) return; // ข้อความเดิม ไม่ต้องเปลี่ยนพื้นผิว
+  mesh.material.map = tex; mesh.material.needsUpdate = true;
 }
 function standSign(text, w, h, opt) {
   const tex = labelTex(text, { w: Math.round(256 * w / h), h: 256, ...opt });
@@ -222,29 +224,36 @@ function skyTex() {
 }
 const SKY_FOG = '#efe2c4', WOOD_GAP = '#6b4325';
 // ต้นไม้และพุ่มไม้แบบโลว์โพลี (ดูเหมือนกระดาษพับ) วางเป็นวงรอบสนาม
+// รวมรูปทรงที่สีเดียวกันเป็นก้อนเดียว เพื่อให้วาดเร็ว (ไม่กี่ครั้งต่อเฟรม) ไม่กระตุกบนมือถือ
 function natureRing(scene, rIn, rOut, n, cz = 0) {
   const grp = new THREE.Group();
-  const mats = new Map();
-  const flat = (c) => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.9 })); return mats.get(c); };
+  const byColor = new Map();
+  const put = (geo, color, m4) => { const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(m4); if (!byColor.has(color)) byColor.set(color, []); byColor.get(color).push(g); };
   const LEAF = ['#6a994e', '#7fb069', '#5c8d4a', '#8fbf6a', '#4f7f3f'];
+  const tm = new THREE.Matrix4(), lm = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < n; i++) {
     const a = rnd() * Math.PI * 2, r = rIn + rnd() * (rOut - rIn), kind = rnd(), s = 0.9 + rnd() * 0.9;
-    const t = new THREE.Group();
+    q.setFromAxisAngle(v.set(0, 1, 0), rnd() * 6);
+    tm.compose(v.set(Math.cos(a) * r, -0.6, cz + Math.sin(a) * r), q, sc.set(s, s, s));
+    const part = (geo, color, x, y, z, sy = 1) => put(geo, color, lm.copy(tm).multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(1, sy, 1))));
     if (kind < 0.45) { // ต้นสน: กรวยซ้อน 3 ชั้น
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.9, 6), flat('#7f5539')); tr.position.y = 0.45; t.add(tr);
-      for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.1 - k * 0.28, 1.2, 7), flat(LEAF[(i + k) % 5])); c.position.y = 1.2 + k * 0.6; t.add(c); }
+      part(new THREE.CylinderGeometry(0.15, 0.2, 0.9, 6), '#7f5539', 0, 0.45, 0);
+      for (let k = 0; k < 3; k++) part(new THREE.ConeGeometry(1.1 - k * 0.28, 1.2, 7), LEAF[(i + k) % 5], 0, 1.2 + k * 0.6, 0);
     } else if (kind < 0.8) { // ต้นไม้พุ่มกลม
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.2, 6), flat('#7f5539')); tr.position.y = 0.6; t.add(tr);
-      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 0), flat(LEAF[i % 5])); c.position.y = 1.85; t.add(c);
+      part(new THREE.CylinderGeometry(0.14, 0.2, 1.2, 6), '#7f5539', 0, 0.6, 0);
+      part(new THREE.IcosahedronGeometry(0.95, 0), LEAF[i % 5], 0, 1.85, 0);
     } else { // พุ่มไม้มีดอก
-      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 0), flat(LEAF[(i + 2) % 5])); c.position.y = 0.35; c.scale.y = 0.75; t.add(c);
-      ['#f4a7b9', '#ffd166', '#ffffff'].forEach((fc, k) => { const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), flat(fc)); f.position.set(Math.cos(k * 2.1) * 0.42, 0.55, Math.sin(k * 2.1) * 0.42); t.add(f); });
+      part(new THREE.IcosahedronGeometry(0.6, 0), LEAF[(i + 2) % 5], 0, 0.35, 0, 0.75);
+      ['#f4a7b9', '#ffd166', '#ffffff'].forEach((fc, k) => part(new THREE.IcosahedronGeometry(0.11, 0), fc, Math.cos(k * 2.1) * 0.42, 0.55, Math.sin(k * 2.1) * 0.42));
     }
-    t.scale.setScalar(s); t.position.set(Math.cos(a) * r, -0.6, cz + Math.sin(a) * r); t.rotation.y = rnd() * 6;
-    t.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    grp.add(t);
   }
+  byColor.forEach((geos, color) => {
+    const merged = mergeGeometries(geos); geos.forEach((g) => g.dispose());
+    merged.computeVertexNormals();
+    const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9 }));
+    grp.add(mesh);
+  });
   scene.add(grp); return grp;
 }
 

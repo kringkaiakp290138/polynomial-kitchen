@@ -68,7 +68,7 @@
 <script type="module">
 import { fb, configured } from './fb.js';
 import * as E from './engine.js';
-import { isBot, $, esc, toast, fmtClock, beep } from './common.js';
+import { isBot, $, esc, toast, fmtClock, beep, ask } from './common.js';
 import { createOverview } from './kitchen3d.js';
 import { createHost } from './host.js';
 
@@ -178,7 +178,7 @@ $('#btnStart').onclick = async () => {
   const err = await H.host.start();
   if (err) toast(err, 'bad'); else beep('gift');
 };
-$('#btnEnd').onclick = () => { if (confirm('จบรอบนี้เลยไหม?')) H.host.end(); };
+$('#btnEnd').onclick = async () => { if (await ask('จบรอบนี้เลยไหม?<br><small>ทุกคนจะเห็นผลการแข่งขันทันที</small>', { ok: '⏹ จบรอบ', icon: '🏁', tone: 'primary' })) H.host.end(); };
 $('#btnAgain').onclick = () => { H.lastRes = {}; H.host.reset(); };
 
 </script>

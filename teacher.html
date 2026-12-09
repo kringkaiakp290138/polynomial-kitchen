@@ -143,7 +143,7 @@
 <script type="module">
 import { fb, configured } from './fb.js';
 import * as E from './engine.js';
-import { $, $$, esc, toast } from './common.js';
+import { $, $$, esc, toast, ask } from './common.js';
 
 const T = { uid: null, classes: {}, cur: null, bank: {}, rooms: {}, results: {} };
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -175,7 +175,7 @@ function drawClasses() {
   const entries = Object.entries(T.classes);
   $('#classList').innerHTML = entries.map(([id, c]) => `<div class="list-item"><button class="btn small ${T.cur === id ? 'primary' : ''}" data-c="${id}">${esc(c.name)}</button><span class="muted grow">${Object.keys(c.students || {}).length} คน</span><button class="btn small danger" data-del="${id}">ลบ</button></div>`).join('') || '<p class="muted">ยังไม่มีห้องเรียน</p>';
   $$('#classList [data-c]').forEach((b) => b.onclick = () => { T.cur = b.dataset.c; drawClasses(); });
-  $$('#classList [data-del]').forEach((b) => b.onclick = () => { if (confirm('ลบห้องเรียนนี้และรายชื่อทั้งหมด?')) { fb.remove(me('classes/' + b.dataset.del)); if (T.cur === b.dataset.del) T.cur = null; } });
+  $$('#classList [data-del]').forEach((b) => b.onclick = async () => { if (await ask('ลบห้องเรียนนี้และรายชื่อทั้งหมด?', { ok: '🗑️ ลบ', icon: '⚠️', tone: 'primary' })) { fb.remove(me('classes/' + b.dataset.del)); if (T.cur === b.dataset.del) T.cur = null; } });
   $('#toClass').innerHTML = entries.map(([id, c]) => `<option value="${id}">${esc(c.name)} (${Object.keys(c.students || {}).length} คน)</option>`).join('') || '<option value="">— เพิ่มรายชื่อนักเรียนก่อน —</option>';
   $('#rClass').innerHTML = entries.map(([id, c]) => `<option value="${id}">${esc(c.name)} (${Object.keys(c.students || {}).length} คน)</option>`).join('') || '<option value="">— เพิ่มรายชื่อนักเรียนก่อน —</option>';
   const c = T.classes[T.cur];
