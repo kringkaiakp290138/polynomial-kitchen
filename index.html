@@ -161,12 +161,14 @@
     </div>
     <div id="resCard" class="rescard hidden"></div>
     <!-- ป๊อปอัประหว่างไรเดอร์ส่งอาหาร (หายเองเมื่อส่งเสร็จ) -->
+    <div id="pauseBox" class="pause-wrap hidden"><div class="pause-card"><div class="pause-ic">⏸️</div><h2>หยุดเกมชั่วคราว</h2><p class="muted">เวลาหยุดเดิน บอทก็หยุดเล่นด้วย</p><button id="btnResume2" class="btn ok big">▶ เล่นต่อ</button></div></div>
     <div id="delivPop" class="deliv-pop hidden"><div class="road"><span class="moto">🛵</span></div><div id="delivTxt" class="mitr">กำลังส่งอาหารให้ลูกค้า…</div></div>
   </div>
   <div class="rolebar">
     <div class="role"><span class="ic">👨‍🍳</span><div class="grow"><div class="nm">เชฟเดี่ยว</div><div id="roleTip" class="tip"></div></div></div>
     <div class="toolbar">
       <button id="btnHome" class="tb-btn tb-home"><span class="tb-ic">🏠</span><span class="tb-tx"><b>หน้าหลัก</b><small>กลับมาเล่นต่อได้ใน 5 นาที</small></span></button>
+      <button id="btnPause" class="tb-btn tb-pause hidden"><span class="tb-ic">⏸️</span><span class="tb-tx"><b>หยุดเกม</b><small>พักชั่วคราว</small></span></button>
       <button id="btnQuit" class="tb-btn tb-quit"><span class="tb-ic">🏁</span><span class="tb-tx"><b>จบเกม</b><small>ดูผลการแข่งขัน</small></span></button>
     </div>
   </div>
@@ -494,6 +496,7 @@ const curOrder = () => (S.hold ? S.hold.order : team()?.order);
 
 function renderGame() {
   const R = S.room, T = team(); if (!T?.order) return;
+  renderPause(R);
   const o = curOrder();
   if (S.selected && !o.pantry?.[S.selected]) S.selected = null;
   // จานใหม่: มีลูกค้าคนใหม่เดินมารอ
@@ -530,7 +533,7 @@ function tick() {
   tourTick();
   if (S.away) tickAway();
   const R = S.room; if (!R || R.meta?.status !== 'playing') return;
-  const left = (R.meta.endAt || 0) - fb.now();
+  const left = (R.meta.endAt || 0) - (R.meta.paused ? (R.meta.pausedAt || fb.now()) : fb.now());
   $('#timer').textContent = fmtClock(left);
   $('#timer').classList.toggle('warn', left < 30000);
   // ถ้าระบบตรวจไม่ตอบภายใน 12 วินาที ให้ไปคิวถัดไปได้
@@ -604,7 +607,7 @@ function renderEnd(quit = false) {
 // ชิ้นอยู่ได้ 2 ที่: บนรางสไลด์ (loc = 'pantry') หรือในช่อง (loc = 'slot:ชื่อช่อง')
 const slotKind = (zone) => (team()?.order.form || []).find((x) => x.s && 'slot:' + x.s === zone)?.k;
 function canDrag(id) {
-  const T = team(); return !!(T && !S.hold && T.order.pantry?.[id]);
+  const T = team(); return !!(T && !S.hold && !S.room?.meta?.paused && T.order.pantry?.[id]);
 }
 function move(id, loc) {
   const T = team(); const P = T.order.pantry;
@@ -657,8 +660,18 @@ const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
 const SPEED_NAME = { 0.5: 'ช้ามาก', 0.75: 'ช้า', 1: 'ปกติ', 1.5: 'เร็ว', 2: 'เร็วมาก' };
 let speed = Number(localStorage.getItem('kitchen-belt-speed')) || 1;
 if (!SPEEDS.includes(speed)) speed = 1;
+// ---------- หยุดเกม (เฉพาะฝึกกับบอท: เครื่องเราเป็นตัวควบคุมเกมเอง) ----------
+function renderPause(R) {
+  const can = R.meta?.kind === 'practice' && !!S.host, paused = !!R.meta?.paused;
+  $('#btnPause').classList.toggle('hidden', !can);
+  $('.toolbar').classList.toggle('three', can);
+  $('#pauseBox').classList.toggle('hidden', !paused);
+  if (paused !== !!S.pausedView) { S.pausedView = paused; if (paused) S.selected = null; applySpeed(false); }
+}
+$('#btnPause').onclick = () => { if (S.host && S.room?.meta?.kind === 'practice') S.host.pause(); };
+$('#btnResume2').onclick = () => { S.host?.resume(); };
 function applySpeed(show) {
-  S.kitchen?.setBeltSpeed(speed); $('#speedLbl').textContent = speed + 'x';
+  S.kitchen?.setBeltSpeed(S.room?.meta?.paused ? 0 : speed); $('#speedLbl').textContent = speed + 'x';
   if (show) toast(`⏩ ความเร็วรางสไลด์: ${SPEED_NAME[speed]} (${speed}x)`);
 }
 $('#speedLbl').textContent = speed + 'x';

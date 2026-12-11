@@ -62,7 +62,7 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
     defs.forEach((d, i) => { const bot = !d.members?.length; teams['t' + (i + 1)] = newKitchen(d, i, m, bot ? ++b : 0); });
     const now = fb.now();
     S.ending = false; S.handled = { serve: {} };
-    await fb.update(roomPath(), { teams, stars: null, events: null, stats: null, 'meta/status': 'playing', 'meta/startAt': now, 'meta/endAt': now + m.minutes * 60000, 'meta/awards': null });
+    await fb.update(roomPath(), { teams, stars: null, events: null, stats: null, 'meta/status': 'playing', 'meta/startAt': now, 'meta/endAt': now + m.minutes * 60000, 'meta/awards': null, 'meta/paused': null, 'meta/pausedAt': null });
     return null;
   }
 
@@ -70,6 +70,7 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
 
   function hostTick() {
     const R = getRoom(); if (!R || R.meta.status !== 'playing') return;
+    if (R.meta.paused) return; // หยุดเกมชั่วคราว: ไม่นับเวลา บอทไม่เล่น
     const now = fb.now();
     if (now >= R.meta.endAt) return endGame();
     Object.entries(R.teams || {}).forEach(([tid, T]) => processServe(tid, T, now));
@@ -207,7 +208,20 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
 
   function reset() {
     S.ending = false; S.handled = { serve: {} };
-    return fb.update(roomPath(), { teams: null, stars: null, events: null, stats: null, 'meta/status': 'lobby', 'meta/awards': null });
+    return fb.update(roomPath(), { teams: null, stars: null, events: null, stats: null, 'meta/status': 'lobby', 'meta/awards': null, 'meta/paused': null, 'meta/pausedAt': null });
+  }
+  // หยุดเกมชั่วคราว (ใช้ในโหมดฝึกกับบอท): เวลาที่หยุดไปจะถูกบวกคืนให้ตอนเล่นต่อ
+  function pause() {
+    const R = getRoom(); if (!R || R.meta.status !== 'playing' || R.meta.paused) return;
+    return fb.update(roomPath(), { 'meta/paused': true, 'meta/pausedAt': fb.now() });
+  }
+  function resume() {
+    const R = getRoom(); if (!R || !R.meta.paused) return;
+    const gap = Math.max(0, fb.now() - (R.meta.pausedAt || fb.now()));
+    const ups = { 'meta/paused': null, 'meta/pausedAt': null, 'meta/endAt': (R.meta.endAt || 0) + gap };
+    // บอทเริ่มคิดจานเดิมต่อจากตอนหยุด ไม่ได้เปรียบจากเวลาที่หยุดไป
+    Object.entries(R.teams || {}).forEach(([tid, T]) => { if (T.orderAt) ups[`teams/${tid}/orderAt`] = T.orderAt + gap; });
+    return fb.update(roomPath(), ups);
   }
 
   let timer = null;
@@ -216,6 +230,8 @@ export function createHost({ code, getRoom, bank = [], uid = null, saveResults =
     startWith,
     end: endGame,
     reset,
+    pause,
+    resume,
     run() { if (!timer) timer = setInterval(hostTick, 400); },
     stop() { clearInterval(timer); timer = null; },
   };
