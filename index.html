@@ -123,6 +123,7 @@
     <div class="muted">รหัสห้อง ให้เพื่อนใส่รหัสนี้ หรือสแกน QR code</div>
     <div id="sCode" class="roomcode"></div>
     <div id="sQr" class="sqr"></div>
+    <div><button id="btnShare" class="btn small" style="margin-top:10px">🔗 แชร์ลิงก์ห้อง</button></div>
     <div id="sSet" class="muted" style="margin-top:8px;font-size:.92rem"></div>
     <button id="btnSStart" class="btn ok big hidden" style="width:100%;margin-top:12px">▶ เริ่มเกม</button>
     <p id="sHostNote" class="muted hidden" style="font-size:.85rem;margin:8px 0 0">เครื่องของคุณเป็นตัวควบคุมเกมและบอท อย่าปิดหน้านี้ระหว่างเล่นนะ</p>
@@ -226,6 +227,19 @@ if (!configured) { $('#cfgWarn').classList.remove('hidden'); }
 // ---------- เข้าห้อง ----------
 const params = new URLSearchParams(location.search);
 if (params.get('room')) $('#inCode').value = params.get('room');
+// แชร์ลิงก์ห้อง: มือถือเปิดหน้าต่างแชร์ของเครื่อง (LINE, Messenger ฯลฯ) ถ้าไม่มีให้คัดลอกลิงก์แทน
+$('#btnShare').onclick = async () => {
+  const url = $('#btnShare').dataset.url; if (!url) return;
+  const text = `มาเล่นครัวพหุนามกัน! รหัสห้อง ${S.code} กดลิงก์นี้เพื่อเข้าห้อง`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'ครัวพหุนาม', text, url }); return; }
+    catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย'); return; } catch (e) {}
+  const ta = document.createElement('textarea'); ta.value = url; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove();
+  toast(ok ? 'คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย' : 'คัดลอกไม่ได้ ลิงก์ห้องคือ ' + url, ok ? '' : 'bad');
+};
 $('#btnCode').onclick = enterCode;
 $('#inCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') enterCode(); });
 $('#btnBack').onclick = () => step('stepCode');
@@ -429,6 +443,7 @@ function renderStudentLobby(R) {
     const qr = window.qrcode(0, 'M'); qr.addData(url.href); qr.make();
     $('#sQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('#sQr').dataset.url = url.href;
   }
+  $('#btnShare').dataset.url = url.href;
   $('#sSet').textContent = `${E.LEVELS[m.level]?.name || ''} · ${m.minutes} นาที · ${Number(m.bots) ? 'บอทคู่แข่ง ' + m.bots + ' ตัว' : 'ไม่มีบอท'}`;
   $('#btnSStart').classList.toggle('hidden', !mine || m.kind === 'practice');
   $('#sHostNote').classList.toggle('hidden', !mine);
