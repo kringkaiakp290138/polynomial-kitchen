@@ -505,6 +505,8 @@ details summary { cursor: pointer; }
 .home-btn.sm { padding: 5px 14px 5px 6px; gap: 7px; border-radius: 12px; outline-offset: -5px; }
 .home-btn.sm .tb-ic { width: 32px; height: 32px; font-size: 1.15rem; }
 .home-btn.sm .tb-tx b { font-size: .98rem; }
+/* หน้าหลังบ้านครู: จอแคบแสดงแค่ไอคอนบ้าน เพื่อไม่ให้แถบบนแน่นเกินไป */
+@media (max-width: 480px) { #btnTHome { padding: 5px; } #btnTHome .tb-tx { display: none; } }
 .end-btns { align-items: center; }
 .tour-btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-top: 14px; }
 body.tour .tbar { flex-wrap: wrap; }

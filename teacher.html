@@ -20,11 +20,12 @@
     <button id="btnLogin" class="btn primary big" style="width:100%;margin-top:14px">เข้าสู่ระบบ</button>
     <button id="btnReg" class="btn ghost" style="width:100%;margin-top:8px">สมัครบัญชีครูใหม่</button>
   </div>
+  <a class="home-btn" href="index.html" style="margin-top:16px;text-decoration:none"><span class="tb-ic">🏠</span><span class="tb-tx"><b>หน้าหลัก</b><small>กลับไปหน้าแรก</small></span></a>
   <p id="cfgWarn" class="hidden card" style="margin-top:14px;max-width:440px;color:#c92a2a">ยังไม่ได้ตั้งค่า Firebase ในไฟล์ firebase-config.js ดูวิธีในคู่มือ README.md</p>
 </section>
 
 <div id="app" class="hidden">
-  <div class="tbar"><b class="mitr grow" style="color:#ffe7a8">🏟️ สนามประลองครัวพหุนาม · หลังบ้านครู</b><span id="who" class="muted"></span><button id="btnOut" class="btn small ghost">ออกจากระบบ</button></div>
+  <div class="tbar"><a id="btnTHome" class="home-btn sm" href="index.html" title="กลับหน้าหลัก" style="text-decoration:none"><span class="tb-ic">🏠</span><span class="tb-tx"><b>หน้าหลัก</b></span></a><b class="mitr grow" style="color:#ffe7a8">🏟️ สนามประลองครัวพหุนาม · หลังบ้านครู</b><span id="who" class="muted"></span><button id="btnOut" class="btn small ghost">ออกจากระบบ</button></div>
   <div class="wrap">
     <div class="tabs">
       <button data-tab="rooms" class="on">🎮 สร้างห้องเกม</button>
