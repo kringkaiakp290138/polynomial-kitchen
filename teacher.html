@@ -10,6 +10,19 @@
 </head>
 <body>
 
+<section id="pinGate" class="screen hidden">
+  <div class="arena-badge">🏟️ สนามประลองครัว</div>
+  <div class="hero">🔐</div>
+  <h1 class="title">หลังบ้านครู</h1>
+  <div class="card join-card" style="margin-top:12px;text-align:center">
+    <label for="pinIn">กรอกรหัสผ่าน 6 หลัก</label>
+    <input id="pinIn" class="code-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
+    <p id="pinMsg" class="muted" style="font-size:.9rem;margin:8px 0 0;min-height:1.3em"></p>
+    <button id="btnPin" class="btn primary big" style="width:100%;margin-top:8px">ยืนยัน</button>
+  </div>
+  <a class="home-btn" href="index.html" style="margin-top:16px;text-decoration:none"><span class="tb-ic">🏠</span><span class="tb-tx"><b>หน้าหลัก</b><small>กลับไปหน้าแรก</small></span></a>
+</section>
+
 <section id="auth" class="screen hidden">
   <div class="arena-badge">🏟️ สนามประลองครัว</div>
   <div class="hero">👩‍🍳</div>
@@ -153,8 +166,52 @@ const me = (p) => `teachers/${T.uid}/${p}`;
 const ERR = { empty: 'เติมในวงเล็บไม่ครบ', type: 'ใส่ชิ้นผิดช่อง', product: 'คูณกลับแล้วไม่ตรงออเดอร์ (เลือกเอกนามหรือเครื่องหมายผิด)', order: 'เรียงพจน์ในวงเล็บผิด', gcf: 'ยังดึงตัวร่วม/แยกตัวประกอบไม่หมด', form: 'ยังไม่ใช่รูปแบบมาตรฐาน',
   header: 'ป้ายขอบถาดไม่ครบ (แบบเก่า)', sum: 'ผลรวมไม่ตรงออเดอร์ (แบบเก่า)', cell: 'ตัวประกอบไม่ตรงกับช่องในถาด (แบบเก่า)' };
 
-if (!configured) { $('#auth').classList.remove('hidden'); $('#cfgWarn').classList.remove('hidden'); }
-else fb.onUser((u) => {
+// ---------- รหัสผ่าน 6 หลัก ก่อนเข้าหน้าเข้าสู่ระบบหลังบ้าน ----------
+// เก็บไว้เป็นค่าแฮช SHA-256 ไม่ได้เก็บตัวรหัสไว้ในโค้ด · ผิด 5 ครั้ง ล็อก 1 นาที · ผ่านแล้วรีโหลดในแท็บเดิมไม่ถามซ้ำ
+const PIN_HASH = 'f305643561673ba69b14ee0da2d63bbb39561971b2812fdfb92b2f3158ac18e8';
+const PIN_OK = 'kitchen-pin-ok', PIN_LOCK = 'kitchen-pin-lock', PIN_MAX = 5, PIN_LOCK_MS = 60000;
+async function sha256(txt) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function pinGate() {
+  return new Promise((done) => {
+    try { if (sessionStorage.getItem(PIN_OK) === '1') return done(); } catch (e) {}
+    const box = $('#pinGate'), inp = $('#pinIn'), msg = $('#pinMsg'), btn = $('#btnPin');
+    const lockInfo = () => { try { return JSON.parse(localStorage.getItem(PIN_LOCK) || '{}'); } catch (e) { return {}; } };
+    const saveLock = (v) => { try { localStorage.setItem(PIN_LOCK, JSON.stringify(v)); } catch (e) {} };
+    let timer = null;
+    const showLock = () => {
+      const left = (lockInfo().until || 0) - Date.now();
+      const locked = left > 0;
+      inp.disabled = btn.disabled = locked;
+      if (locked) { msg.textContent = `กรอกผิดหลายครั้ง รออีก ${Math.ceil(left / 1000)} วินาที`; msg.style.color = '#c8553d'; }
+      else if (timer) { clearInterval(timer); timer = null; msg.textContent = ''; inp.focus(); }
+      return locked;
+    };
+    const check = async () => {
+      if (showLock()) return;
+      const v = inp.value.trim();
+      if (!/^\d{6}$/.test(v)) { msg.textContent = 'กรอกตัวเลขให้ครบ 6 หลัก'; msg.style.color = '#c8553d'; return; }
+      if (await sha256('polynomial-kitchen-teacher:' + v) === PIN_HASH) {
+        saveLock({}); try { sessionStorage.setItem(PIN_OK, '1'); } catch (e) {}
+        box.classList.add('hidden'); done(); return;
+      }
+      const L = lockInfo(), fails = (L.fails || 0) + 1;
+      inp.value = '';
+      if (fails >= PIN_MAX) { saveLock({ fails: 0, until: Date.now() + PIN_LOCK_MS }); showLock(); timer = setInterval(showLock, 1000); }
+      else { saveLock({ fails }); msg.textContent = `รหัสไม่ถูกต้อง (เหลืออีก ${PIN_MAX - fails} ครั้ง)`; msg.style.color = '#c8553d'; inp.focus(); }
+    };
+    btn.onclick = check;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') check(); };
+    inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) check(); };
+    box.classList.remove('hidden');
+    if (showLock()) timer = setInterval(showLock, 1000); else inp.focus();
+  });
+}
+
+if (!configured) pinGate().then(() => { $('#auth').classList.remove('hidden'); $('#cfgWarn').classList.remove('hidden'); });
+else pinGate().then(() => fb.onUser((u) => {
   if (!u || u.isAnonymous) { $('#auth').classList.remove('hidden'); $('#app').classList.add('hidden'); return; }
   T.uid = u.uid; $('#who').textContent = u.email;
   $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -163,7 +220,7 @@ else fb.onUser((u) => {
   fb.on(me('rooms'), (v) => { T.rooms = v || {}; drawRooms(); });
   fb.on(me('tours'), (v) => { T.tours = v || {}; drawTours(); });
   fb.on(`results/${u.uid}`, (v) => { T.results = v || {}; drawReports(); });
-});
+}));
 $('#btnLogin').onclick = async () => { try { await fb.login($('#em').value.trim(), $('#pw').value); } catch (e) { toast('เข้าสู่ระบบไม่สำเร็จ: ' + e.message, 'bad'); } };
 $('#btnReg').onclick = async () => { try { await fb.register($('#em').value.trim(), $('#pw').value); toast('สมัครสำเร็จ', 'ok'); } catch (e) { toast('สมัครไม่สำเร็จ: ' + e.message, 'bad'); } };
 $('#btnOut').onclick = () => fb.logout();
